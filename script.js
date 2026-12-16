@@ -16,7 +16,7 @@ const DEFAULT_WORLD_ROSTERS = {
   ],
   aquarium: [
     { id: "fish-f", speciesId: "fish", baseName: "Fish", emoji: "🐠", sex: "F", stage: 3 },
-    { id: "turtle-m", speciesId: "turtle", baseName: "Turtle", emoji: "🐢", sex: "M", stage: "3" },
+    { id: "turtle-m", speciesId: "turtle", baseName: "Turtle", emoji: "🐢", sex: "M", stage: 3 },
     { id: "octopus-f", speciesId: "octopus", baseName: "Octopus", emoji: "🐙", sex: "F", stage: 3 },
   ],
   village: [
@@ -68,7 +68,38 @@ function showAutoToast(message) {
   if (babyToastTimer) clearTimeout(babyToastTimer);
   babyToastTimer = setTimeout(() => {
     toast.classList.remove("open");
-  }, 4200);
+  }, 8500);
+}
+
+function emitResidentProfileNotice(r) {
+  if (!r || r.isGrave) return;
+  const stageMeta = getStageMeta(r.stage ?? 3);
+  const lowestEntry = [
+    ["hungry", r.hunger],
+    ["thirsty", r.water],
+    ["restless", r.play],
+    ["craving attention", r.affection],
+  ].sort((a, b) => a[1] - b[1])[0];
+
+  const feeling =
+    getAverageNeed(r) >= 75
+      ? pickRandom(["feeling content and settled", "in a bright, easygoing mood", "cozy and relaxed"])
+      : lowestEntry[1] < 45
+      ? `feeling ${lowestEntry[0]}`
+      : "taking things one moment at a time";
+
+  const likes = pickRandom([
+    "chasing warm sunbeams",
+    "quiet corners and soft routines",
+    "little surprises and company",
+    "wandering at their own pace",
+  ]);
+
+  const identityLine = isDependentBabyHuman(r)
+    ? `${r.name} is a little one (${stageMeta.label}, born ${r.bornQuarter || game.quarter}) — ${feeling}, drawn to ${likes}.`
+    : `${r.name} (${stageMeta.label}, born ${r.bornQuarter || game.quarter}) is ${feeling} and likes ${likes}.`;
+
+  showAutoToast(`${getDisplayEmoji(r)} ${identityLine}`);
 }
 
 function emitAutomatedActivityNotice(kind, residents = [], extra = {}) {
@@ -843,7 +874,7 @@ window.cycleRelationshipSpotlight = function (evt = null) {
 function getRelationshipSlideHtml(residents) {
   const alive = residents.filter((r) => !r.isGrave);
   if (alive.length < 2) {
-    return `<div>💬 ${alive.length === 1 ? `${alive[0].name} solo` : "No active residents"}</div>`;
+    return `<div class="slide-center">💬 ${alive.length === 1 ? `${alive[0].name} solo` : "No active residents"}</div>`;
   }
   const pairs = getPairEntries(alive);
   const friends = pairs.filter((p) => p.label === "Friends").length;
@@ -971,6 +1002,10 @@ function getSelectedOrFirstResident() {
 
 window.selectResidentFromStack = function (residentId) {
   inspectedResidentId = residentId;
+  const target = getCurrentResidents().find((r) => r.id === residentId && !r.isGrave);
+  if (target) {
+    emitResidentProfileNotice(target);
+  }
   renderNeedsStrip();
 };
 
@@ -1604,14 +1639,14 @@ function getSlideHtmlList() {
   const prop = PET_CONFIG.seasonalProps[game.quarter] || PET_CONFIG.seasonalProps.Q1;
 
   return [
-    `<div>✨ ${game.quarter} (${prop.season} ${prop.emoji}) XP: ${game.quarterXp}</div>`,
-    `<div>${
+    `<div class="slide-center">✨ ${game.quarter} (${prop.season} ${prop.emoji}) XP: ${game.quarterXp}</div>`,
+    `<div class="slide-center">${
       graves > 0
         ? `⚠️ Max Strikes: ${maxStrikes}/3.0 • 🪦 ${graves} Grave(s)`
         : `⚠️ Max Strikes: ${maxStrikes} / 3.0`
     }</div>`,
     getRelationshipSlideHtml(residents),
-    `<div>${
+    `<div class="slide-center">${
       avg !== null
         ? `☀️ Quarter Dailies: ${avg}% avg`
         : `☀️ Quarter Dailies: Not logged yet`
@@ -1655,7 +1690,7 @@ function renderCarousel() {
 
   const track = byId("carousel-track");
   if (!track) return;
-  const displaySlides = unlocked ? slideHtmlList : ["<div>⏳ Activates after Dec 31, 2026</div>"];
+  const displaySlides = unlocked ? slideHtmlList : [`<div class="slide-center">⏳ Activates after Dec 31, 2026</div>`];
   slideIdx = slideIdx % displaySlides.length;
   track.innerHTML = displaySlides.map((s) => `<div class="slide">${s}</div>`).join("");
   track.style.transform = `translateX(-${slideIdx * 100}%)`;
