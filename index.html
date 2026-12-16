@@ -27,7 +27,7 @@
       <div class="modal-backdrop open" id="year-world-modal">
         <div class="modal-card">
           <h4 id="year-modal-title">Welcome to 2027 — Choose Your World</h4>
-          <p class="panel-note">Pick one world for the year. Once chosen, you will pick your first resident into an empty room.</p>
+          <p class="panel-note">Pick one world for the year. Grown residents carry over into new years, and you will pick your next resident into the room.</p>
           <div class="world-choice-grid" id="year-world-choices"></div>
         </div>
       </div>
@@ -35,12 +35,17 @@
 
     <div class="action-bar">
       <button type="button" id="pet-btn">🖐️ Pet</button>
+      <button type="button" id="gift-btn">🎁 Gather/Gift</button>
       <button type="button" id="feed-btn">🍖 Food</button>
       <button type="button" id="water-btn">💧 Water</button>
       <button type="button" id="ball-toggle-btn">⚽ Ball: Out</button>
       <button type="button" id="adopt-toggle-btn">+ Adopt</button>
+      <button type="button" id="family-toggle-btn">🌳 Family</button>
       <button type="button" id="test-toggle-btn">🧪 Test</button>
     </div>
+
+    <!-- Compact Needs Strip for Hovered/Selected Resident -->
+    <div class="needs-strip" id="needs-strip">Hover or click a resident to inspect needs</div>
 
     <div class="carousel">
       <button type="button" id="prev-slide" aria-label="Previous slide">‹</button>
@@ -55,11 +60,17 @@
       <span id="pets-count">Residents: 0 / 4</span>
     </div>
 
-    <!-- Adoption & Quarter-End Village Panel -->
+    <!-- Adoption & Same-Species Opposite-Sex Baby Panel -->
     <div class="panel" id="adopt-panel">
       <h4 id="adopt-panel-title">Choose a Resident for This Quarter (Max 4/Year)</h4>
       <div class="adopt-grid" id="adopt-choices"></div>
-      <div id="village-quarter-box" style="margin-top:8px;"></div>
+      <div id="breeding-box" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- Family Tree Panel -->
+    <div class="panel" id="family-panel">
+      <h4 id="family-panel-title">Family Tree & Life Stages</h4>
+      <div id="family-tree-list"></div>
     </div>
 
     <!-- Next-Quarter Grave Action Panel (Revive or Replace/Clear) -->
@@ -79,7 +90,7 @@
       <div class="test-grid">
         <div>
           <label for="test-daily-pct">Today's Daily % (0–100)</label>
-          <input type="number" id="test-daily-pct" min="0" max="100" value="100" />
+          <input type="number" id="test-daily-pct" min="0" max="100" value="85" />
         </div>
         <div>
           <label for="test-week-num">Week # (1–12)</label>
@@ -90,9 +101,9 @@
           <select id="test-goal-preset">
             <option value="none">0 goals completed (+1.5 strikes)</option>
             <option value="easy">1 Easy goal completed (5 XP • +1.0 strike)</option>
-            <option value="medium">1 Medium goal completed (10 XP • 0 strikes)</option>
+            <option value="medium" selected>1 Medium goal completed (10 XP • 0 strikes)</option>
             <option value="hard">1 Hard goal completed (15 XP • 0 strikes)</option>
-            <option value="hard_easy" selected>1 Hard + 1 Easy completed (20 XP • 0 strikes)</option>
+            <option value="hard_easy">1 Hard + 1 Easy completed (20 XP • 0 strikes)</option>
           </select>
         </div>
         <div>
@@ -113,7 +124,7 @@
             Check Care Needs Now (-0.1 XP per neglected need)
           </button>
           <button type="button" id="next-quarter-btn" style="margin-top:6px; width:100%;">
-            Advance to Next Quarter (Unlocks Next Adoption & Grave Actions)
+            Advance to Next Quarter (Age-Up • Bond/Score Auto-Baby)
           </button>
           <label class="inline-check">
             <input type="checkbox" id="free-quarter-switch" />
