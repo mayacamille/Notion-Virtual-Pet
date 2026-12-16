@@ -6,6 +6,7 @@ let editingFamilyResidentId = null;
 let petModeActive = false;
 let babyToastTimer = null;
 let lastPenaltySnapshot = null;
+let relPairCursor = 0;
 
 const DEFAULT_WORLD_ROSTERS = {
   domestic: [
@@ -15,7 +16,7 @@ const DEFAULT_WORLD_ROSTERS = {
   ],
   aquarium: [
     { id: "fish-f", speciesId: "fish", baseName: "Fish", emoji: "🐠", sex: "F", stage: 3 },
-    { id: "turtle-m", speciesId: "turtle", baseName: "Turtle", emoji: "🐢", sex: "M", stage: 3 },
+    { id: "turtle-m", speciesId: "turtle", baseName: "Turtle", emoji: "🐢", sex: "M", stage: "3" },
     { id: "octopus-f", speciesId: "octopus", baseName: "Octopus", emoji: "🐙", sex: "F", stage: 3 },
   ],
   village: [
@@ -48,7 +49,18 @@ function roundXp(val) {
   return Math.round(Math.max(0, val) * 10) / 10;
 }
 
-function showBabyToast(message) {
+function randomInt(min, max) {
+  const lo = Math.ceil(min);
+  const hi = Math.floor(max);
+  return Math.floor(Math.random() * (hi - lo + 1)) + lo;
+}
+
+function pickRandom(arr) {
+  if (!Array.isArray(arr) || arr.length === 0) return "";
+  return arr[randomInt(0, arr.length - 1)];
+}
+
+function showAutoToast(message) {
   const toast = byId("baby-toast");
   if (!toast) return;
   toast.textContent = message;
@@ -57,6 +69,65 @@ function showBabyToast(message) {
   babyToastTimer = setTimeout(() => {
     toast.classList.remove("open");
   }, 4200);
+}
+
+function emitAutomatedActivityNotice(kind, residents = [], extra = {}) {
+  const alive = (residents || []).filter((r) => !r.isGrave);
+  const first = extra.actor || pickRandom(alive);
+  const second =
+    extra.target ||
+    pickRandom(alive.filter((r) => first && r.id !== first.id)) ||
+    first;
+
+  const placesByWorld = {
+    domestic: ["near the rug", "by the sunny window", "beside the bowls", "in the cozy corner"],
+    aquarium: ["by the coral drift", "near the current", "by the pebbles", "in the quiet shade"],
+    village: ["by the square", "near the garden path", "by the cottage", "on the stroll"],
+    fantasy: ["under the starlight", "by the glowing moss", "near the crystal perch", "in the mist"],
+  };
+  const itemsByWorld = {
+    domestic: ["a stray sock", "a shiny button", "a treat crumb", "a soft yarn tail"],
+    aquarium: ["a bubble ring", "a smooth shell", "a stray flake", "a sunlit ripple"],
+    village: ["a warm roll", "a wildflower", "a note scrap", "a wooden token"],
+    fantasy: ["a star-petal", "a spark ember", "a moon-dew drop", "a rune pebble"],
+  };
+
+  const place = pickRandom(placesByWorld[game.world] || placesByWorld.domestic);
+  const item = pickRandom(itemsByWorld[game.world] || itemsByWorld.domestic);
+  const aName = first?.name || "Someone";
+  const bName = second?.name || "someone else";
+
+  const templatesByKind = {
+    baby_born: [
+      `🍼 ${aName} & ${bName} welcomed ${extra.babyName || "a little one"} ${place}!`,
+      `✨ Surprise arrival ${place}: ${extra.babyName || "a baby"} joined ${aName} & ${bName}.`,
+      `🌸 ${extra.babyName || "A tiny newcomer"} arrived ${place} with ${aName} and ${bName}.`,
+    ],
+    baby_miss: [
+      `💭 ${aName} & ${bName} spent the afternoon ${place} hoping for a baby, no luck yet.`,
+      `🌿 Quiet day ${place} for ${aName} & ${bName} — maybe next quarter.`,
+    ],
+    bond_warm: [
+      `💬 ${aName} shared ${item} with ${bName} ${place}.`,
+      `✨ ${aName} and ${bName} traded a quick nod ${place}.`,
+    ],
+    bond_tense: [
+      `⚡ ${aName} & ${bName} had a minor spat over ${item} ${place}.`,
+      `😒 ${aName} gave ${bName} the side-eye ${place}.`,
+    ],
+    forage: [
+      `🎁 ${aName} found ${item} ${place} and brought a good mood to ${bName}.`,
+      `✨ ${aName} spotted ${item} ${place} — spirits are up!`,
+    ],
+    idle_perk: [
+      `🍃 ${aName} is dozing peacefully ${place}.`,
+      `🐾 ${aName} wandered over to inspect ${item} ${place}.`,
+      `🌤️ ${aName} took a slow stretch ${place}.`,
+    ],
+  };
+
+  const pool = templatesByKind[kind] || templatesByKind.idle_perk;
+  showAutoToast(pickRandom(pool));
 }
 
 function formatSimDateParts(isoStr) {
@@ -160,6 +231,8 @@ function createInitialState(year = 2027) {
     world: "domestic",
     worldByYear: {},
     adoptedByYearWorldQuarter: {},
+    tryBabyUnlockedByWorld: {},
+    tryBabyUsedByWorldQuarter: {},
     giftUsageByDate: {},
     quarterXp: 0,
     carePenaltyTotal: 0,
@@ -196,6 +269,8 @@ if (!game.simDate) {
 }
 if (!game.worldByYear) game.worldByYear = {};
 if (!game.adoptedByYearWorldQuarter) game.adoptedByYearWorldQuarter = {};
+if (!game.tryBabyUnlockedByWorld) game.tryBabyUnlockedByWorld = {};
+if (!game.tryBabyUsedByWorldQuarter) game.tryBabyUsedByWorldQuarter = {};
 if (!game.giftUsageByDate) game.giftUsageByDate = {};
 if (!game.relationships) game.relationships = {};
 
@@ -293,6 +368,9 @@ function advanceSimulatedDay(days = 1) {
   });
   game.foodLevel = Math.max(0, game.foodLevel - 20 * days);
   game.waterLevel = Math.max(0, game.waterLevel - 20 * days);
+  if (residents.some((r) => !r.isGrave) && Math.random() < 0.65) {
+    emitAutomatedActivityNotice("idle_perk", residents);
+  }
   saveGame();
   renderDateDisplays();
   renderNeedsStrip();
@@ -337,15 +415,32 @@ function pairKey(aId, bId) {
   return [aId, bId].sort().join("|");
 }
 
-function getAffinity(aId, bId) {
+function ensureRelationEntry(aId, bId) {
   const key = pairKey(aId, bId);
-  return typeof game.relationships[key] === "number" ? game.relationships[key] : 20;
+  if (!game.relationships[key] || typeof game.relationships[key] !== "object") {
+    const oldVal = typeof game.relationships[key] === "number" ? game.relationships[key] : 20;
+    game.relationships[key] = {
+      score: oldVal,
+      predisposition: randomInt(-25, 25),
+    };
+  }
+  return game.relationships[key];
+}
+
+function getAffinity(aId, bId) {
+  return ensureRelationEntry(aId, bId).score;
+}
+
+function getPredisposition(aId, bId) {
+  return ensureRelationEntry(aId, bId).predisposition;
 }
 
 function adjustAffinity(aId, bId, delta) {
-  const key = pairKey(aId, bId);
-  const current = getAffinity(aId, bId);
-  game.relationships[key] = Math.max(-50, Math.min(100, current + delta));
+  const entry = ensureRelationEntry(aId, bId);
+  const chemFactor = 1 + (entry.predisposition || 0) / 80;
+  const adjustedDelta = delta > 0 ? delta * chemFactor : delta / Math.max(0.5, chemFactor);
+  entry.score = Math.max(-50, Math.min(100, Math.round(entry.score + adjustedDelta)));
+  return entry.score;
 }
 
 function findOppositeSexSameSpeciesPair(residents) {
@@ -417,12 +512,86 @@ function createBabyInList(list, parentA, parentB, year, quarter) {
   inspectedResidentId = created.id;
   pendingRenameId = created.id;
   setBubble(created, "👶🍼", 65);
-  showBabyToast(`🍼 ${parentA.name} & ${parentB.name} had a baby (${babyName})!`);
+  emitAutomatedActivityNotice("baby_born", list, {
+    actor: parentA,
+    target: parentB,
+    babyName,
+  });
   return true;
 }
 
+function getTryBabyStateForWorld(worldKey = game.world) {
+  const list = Array.isArray(game.residentsByWorld[worldKey]) ? game.residentsByWorld[worldKey] : [];
+  const cap = PET_CONFIG?.maxResidentsPerYear || 4;
+  const pair = findOppositeSexSameSpeciesPair(list);
+  const unlockedNextQtr = Boolean(game.tryBabyUnlockedByWorld?.[worldKey]);
+  const qtrKey = `${game.year}|${worldKey}|${game.quarter}`;
+  const usedThisQtr = Boolean(game.tryBabyUsedByWorldQuarter?.[qtrKey]);
+  const canTryNow = Boolean(pair && list.length < cap && unlockedNextQtr && !usedThisQtr);
+  return { pair, unlockedNextQtr, usedThisQtr, canTryNow };
+}
+
+function renderAdoptTryBabySection() {
+  const box = byId("try-baby-box");
+  if (!box) return;
+  const { pair, unlockedNextQtr, usedThisQtr, canTryNow } = getTryBabyStateForWorld(game.world);
+  if (!pair || (!unlockedNextQtr && !usedThisQtr)) {
+    box.innerHTML = "";
+    return;
+  }
+  const [a, b] = pair;
+  box.innerHTML = `
+    <div class="tree-card" style="cursor:default; margin-bottom:0;">
+      <div class="tree-top">
+        <div><strong>🍼 ${a.name} &amp; ${b.name}</strong></div>
+        <button type="button" class="primary" ${canTryNow ? "" : "disabled"} onclick="tryForBabyThisQuarter()">
+          ${usedThisQtr ? "Tried This Qtr" : "Try for Baby"}
+        </button>
+      </div>
+      <div class="tree-meta">
+        ${usedThisQtr ? "Attempt used for this quarter." : "Unlocked for this quarter since last quarter had no auto-baby."}
+      </div>
+    </div>`;
+}
+
+window.tryForBabyThisQuarter = function () {
+  const { pair, canTryNow } = getTryBabyStateForWorld(game.world);
+  if (!canTryNow || !pair) {
+    renderAdoptTryBabySection();
+    return;
+  }
+
+  const list = getCurrentResidents();
+  const [a, b] = pair;
+  const qtrKey = `${game.year}|${game.world}|${game.quarter}`;
+  game.tryBabyUsedByWorldQuarter[qtrKey] = true;
+  game.tryBabyUnlockedByWorld[game.world] = false;
+
+  const affinity = getAffinity(a.id, b.id);
+  const chem = getPredisposition(a.id, b.id);
+  const careOk = getAverageNeed(a) >= 55 && getAverageNeed(b) >= 55;
+  const rawChance = (affinity >= 55 && careOk ? 0.8 : careOk ? 0.6 : 0.38) + chem / 150;
+  const chance = Math.max(0.15, Math.min(0.92, rawChance));
+
+  if (Math.random() <= chance && createBabyInList(list, a, b, game.year, game.quarter)) {
+    adjustAffinity(a.id, b.id, 10);
+    setBubble(a, "🍼♥", 65);
+    setBubble(b, "🍼♥", 65);
+  } else {
+    setBubble(a, "🍼💭", 55);
+    setBubble(b, "🍼💭", 55);
+    emitAutomatedActivityNotice("baby_miss", list, { actor: a, target: b });
+  }
+
+  saveGame();
+  renderNeedsStrip();
+  renderFamilyPanel();
+  renderAdoptPanel();
+  renderCarousel();
+};
+
 function processQuarterGrowthAndBabies() {
-  Object.values(game.residentsByWorld).forEach((list) => {
+  Object.entries(game.residentsByWorld).forEach(([worldKey, list]) => {
     if (!Array.isArray(list)) return;
     const boost = isDoingReallyWell(list) ? 2 : 1;
 
@@ -440,9 +609,14 @@ function processQuarterGrowthAndBabies() {
     if (shouldAutoBabyForPair(pair, list)) {
       const [a, b] = pair;
       if (createBabyInList(list, a, b, game.year, game.quarter)) {
+        game.tryBabyUnlockedByWorld[worldKey] = false;
         setBubble(a, "🍼♥", 65);
         setBubble(b, "🍼♥", 65);
       }
+    } else if (pair && list.length < (PET_CONFIG?.maxResidentsPerYear || 4)) {
+      game.tryBabyUnlockedByWorld[worldKey] = true;
+    } else {
+      game.tryBabyUnlockedByWorld[worldKey] = false;
     }
   });
 }
@@ -478,6 +652,7 @@ window.selectYearWorld = function (worldKey) {
   inspectedResidentId = null;
   pendingRenameId = null;
   editingFamilyResidentId = null;
+  relPairCursor = 0;
   saveGame();
   renderYearWorldModal();
   renderDateDisplays();
@@ -633,22 +808,59 @@ function applyWeeklyResult(weekNumber, completedGoals) {
   renderFamilyPanel();
 }
 
-function getRelationshipLines(residents) {
+function getPairEntries(residents) {
   const alive = residents.filter((r) => !r.isGrave);
-  if (alive.length < 2) {
-    return [alive.length === 1 ? `${alive[0].name} solo` : "No active residents"];
-  }
-  const lines = [];
+  const pairs = [];
   for (let i = 0; i < alive.length; i++) {
     for (let j = i + 1; j < alive.length; j++) {
       const a = alive[i];
       const b = alive[j];
       const val = getAffinity(a.id, b.id);
+      const chem = getPredisposition(a.id, b.id);
       const label = val >= 55 ? "Friends" : val <= 0 ? "Tiff" : "Neutral";
-      lines.push(`${a.name} & ${b.name}: ${label} (${val})`);
+      const chemTag = chem >= 10 ? " (+chem)" : chem <= -10 ? " (-chem)" : "";
+      pairs.push({
+        a,
+        b,
+        val,
+        label,
+        text: `${a.name} & ${b.name}: ${label} (${val})${chemTag}`,
+      });
     }
   }
-  return lines;
+  return pairs;
+}
+
+window.cycleRelationshipSpotlight = function (evt = null) {
+  if (evt) evt.stopPropagation();
+  const pairs = getPairEntries(getCurrentResidents());
+  if (pairs.length > 0) {
+    relPairCursor = (relPairCursor + 1) % pairs.length;
+    renderCarousel();
+  }
+};
+
+function getRelationshipSlideHtml(residents) {
+  const alive = residents.filter((r) => !r.isGrave);
+  if (alive.length < 2) {
+    return `<div>💬 ${alive.length === 1 ? `${alive[0].name} solo` : "No active residents"}</div>`;
+  }
+  const pairs = getPairEntries(alive);
+  const friends = pairs.filter((p) => p.label === "Friends").length;
+  const tiffs = pairs.filter((p) => p.label === "Tiff").length;
+  const neutral = pairs.length - friends - tiffs;
+  const spotlight = pairs[relPairCursor % pairs.length];
+  const cycleBtn =
+    pairs.length > 1
+      ? `<button type="button" class="mini-cycle-btn" onclick="cycleRelationshipSpotlight(event)">Next (${(relPairCursor % pairs.length) + 1}/${pairs.length})</button>`
+      : "";
+
+  return `
+    <div class="rel-slide-box">
+      <div class="rel-summary">💬 ${friends} Friends • ${neutral} Neutral • ${tiffs} Tiff</div>
+      <div>${spotlight.text}</div>
+      ${cycleBtn}
+    </div>`;
 }
 
 function getDailyGiftAllowance() {
@@ -719,6 +931,7 @@ function pushNiceInteraction() {
     setBubble(giver, `${token}✨`, 60);
   }
 
+  emitAutomatedActivityNotice("forage", residents, { actor: giver, target: receiver });
   inspectedResidentId = giver.id;
   saveGame();
   renderNeedsStrip(giver);
@@ -1020,10 +1233,16 @@ function handleDroppedResidentInteractions(r) {
         setBubble(r, "🍼🤗", 50);
         setBubble(other, "👶😋", 50);
       } else {
-        const moodBoost = r.hunger > 40 && r.affection > 40 ? 8 : -4;
+        const moodBoost = r.hunger > 40 && r.affection > 40 ? 8 : -5;
         adjustAffinity(r.id, other.id, moodBoost);
         setBubble(r, moodBoost > 0 ? "💬♥" : "💢", 50);
         setBubble(other, moodBoost > 0 ? "💬♥" : "😒", 50);
+        if (Math.random() < 0.45) {
+          emitAutomatedActivityNotice(moodBoost > 0 ? "bond_warm" : "bond_tense", [r, other], {
+            actor: r,
+            target: other,
+          });
+        }
       }
       break;
     }
@@ -1237,14 +1456,21 @@ function stepSimulation() {
       continue;
     }
 
-    if (Math.random() < 0.004) {
+    if (Math.random() < 0.0035) {
       for (let j = i + 1; j < residents.length; j++) {
         const other = residents[j];
         if (!other.isGrave && Math.abs(r.x - other.x) < 34) {
-          const moodBoost = r.hunger > 40 && r.affection > 40 ? 6 : -4;
+          const chem = getPredisposition(r.id, other.id);
+          const moodBoost = r.hunger > 40 && r.affection > 40 && chem >= -12 ? 6 : -5;
           adjustAffinity(r.id, other.id, moodBoost);
           setBubble(r, moodBoost > 0 ? "💬♥" : "💢");
           setBubble(other, moodBoost > 0 ? "💬♥" : "😒");
+          if (Math.random() < 0.25) {
+            emitAutomatedActivityNotice(moodBoost > 0 ? "bond_warm" : "bond_tense", [r, other], {
+              actor: r,
+              target: other,
+            });
+          }
         }
       }
     }
@@ -1376,9 +1602,6 @@ function getSlideHtmlList() {
   const graves = residents.filter((r) => r.isGrave).length;
   const maxStrikes = Math.max(0, ...residents.map((r) => Math.round((r.strikes || 0) * 100) / 100));
   const prop = PET_CONFIG.seasonalProps[game.quarter] || PET_CONFIG.seasonalProps.Q1;
-  const relHtml = getRelationshipLines(residents)
-    .map((line) => `<div>💬 ${line}</div>`)
-    .join("");
 
   return [
     `<div>✨ ${game.quarter} (${prop.season} ${prop.emoji}) XP: ${game.quarterXp}</div>`,
@@ -1387,7 +1610,7 @@ function getSlideHtmlList() {
         ? `⚠️ Max Strikes: ${maxStrikes}/3.0 • 🪦 ${graves} Grave(s)`
         : `⚠️ Max Strikes: ${maxStrikes} / 3.0`
     }</div>`,
-    `<div>${relHtml}</div>`,
+    getRelationshipSlideHtml(residents),
     `<div>${
       avg !== null
         ? `☀️ Quarter Dailies: ${avg}% avg`
@@ -1474,6 +1697,7 @@ function renderAdoptPanel() {
       })
       .join("");
   }
+  renderAdoptTryBabySection();
   renderGiftButton();
 }
 
@@ -1586,6 +1810,7 @@ byId("world-select")?.addEventListener("change", (e) => {
   game.world = nextWorld;
   inspectedResidentId = null;
   editingFamilyResidentId = null;
+  relPairCursor = 0;
   hideAllPanels();
   saveGame();
   renderNeedsStrip();
@@ -1766,6 +1991,7 @@ byId("reset-save-btn")?.addEventListener("click", () => {
   pendingRenameId = null;
   editingFamilyResidentId = null;
   lastPenaltySnapshot = null;
+  relPairCursor = 0;
   petModeActive = false;
   updatePetButtonLabel();
   game = createInitialState(2027);

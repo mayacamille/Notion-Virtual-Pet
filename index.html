@@ -3,39 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>12-Week Pet & World Widget</title>
+  <title>Quarterly Resident &amp; World Widget</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="widget">
-    <div class="header">
+    <div id="baby-toast" class="baby-toast" role="status" aria-live="polite"></div>
+
+    <div class="top-bar">
       <span class="pill" id="quarter-pill">2027 • Q1</span>
-      <select id="world-select" aria-label="Choose world">
+      <select id="world-select" aria-label="Select World">
         <option value="domestic">🐾 Domestic</option>
         <option value="aquarium">🐠 Aquarium</option>
         <option value="village">🏡 Village</option>
         <option value="fantasy">✨ Fantasy</option>
       </select>
-      <span class="xp-text" id="xp-readout">0 Qtr XP</span>
+      <span class="xp-badge" id="xp-readout">0 Qtr XP</span>
     </div>
 
-    <div class="room-wrap">
-      <canvas id="room" width="366" height="195"></canvas>
-      <div class="grave-tooltip" id="grave-tooltip" role="tooltip"></div>
-      <div class="baby-toast" id="baby-toast" role="status"></div>
-
-      <div class="modal-backdrop open" id="year-world-modal">
-        <div class="modal-card">
-          <h4 id="year-modal-title">Welcome to 2027 — Choose Your World</h4>
-          <p class="panel-note">Pick one world for the year. Grown residents carry over into new years, and you will pick your next resident into the room.</p>
-          <div class="world-choice-grid" id="year-world-choices"></div>
-        </div>
-      </div>
+    <div class="stage-wrap">
+      <canvas id="room" width="360" height="190"></canvas>
+      <div class="grave-tooltip" id="grave-tooltip"></div>
     </div>
 
     <div class="action-bar">
       <button type="button" id="pet-btn">🖐️ Pet: OFF</button>
-      <button type="button" id="gift-btn">🎁 Gift</button>
+      <button type="button" id="gift-btn">🎁 Gift (1/1)</button>
       <button type="button" id="feed-btn">🍖 Food</button>
       <button type="button" id="water-btn">💧 Water</button>
       <button type="button" id="wash-btn">🛁 Wash</button>
@@ -45,110 +38,112 @@
       <button type="button" id="test-toggle-btn">🧪 Test</button>
     </div>
 
-    <div class="status-stack" id="status-stack">Hover or tap a living resident to see needs</div>
+    <div class="status-stack" id="status-stack">
+      <div class="status-empty">Hover or tap a living resident to see needs</div>
+    </div>
 
     <div class="rename-row" id="rename-row">
       <input type="text" id="rename-input" maxlength="24" placeholder="Name your new resident..." />
-      <button type="button" id="rename-save-btn">Save Name</button>
+      <button type="button" class="primary" id="rename-save-btn">Save Name</button>
     </div>
 
     <div class="carousel">
-      <button type="button" id="prev-slide" aria-label="Previous slide">‹</button>
-      <div class="viewport">
-        <div class="track" id="carousel-track"></div>
+      <button type="button" class="carousel-btn" id="prev-slide" aria-label="Previous slide">&lt;</button>
+      <div class="carousel-viewport">
+        <div class="carousel-track" id="carousel-track"></div>
       </div>
-      <button type="button" id="next-slide" aria-label="Next slide">›</button>
+      <button type="button" class="carousel-btn" id="next-slide" aria-label="Next slide">&gt;</button>
     </div>
 
-    <div class="sub-row">
+    <div class="meta-row">
       <span id="date-readout">Jan 1, 2027</span>
-      <span id="lock-status">Unlocks after Dec 31, 2026</span>
+      <span id="lock-status">Locked to 2027 world</span>
       <span id="pets-count">Residents: 0 / 4</span>
     </div>
 
     <div class="panel" id="adopt-panel">
       <h4 id="adopt-panel-title">Choose a Resident for This Quarter (Max 4/Year)</h4>
       <div class="adopt-grid" id="adopt-choices"></div>
+      <div id="try-baby-box" style="margin-top:8px;"></div>
     </div>
 
     <div class="panel" id="family-panel">
-      <h4 id="family-panel-title">Family Tree & Life Stages</h4>
+      <h4 id="family-panel-title">Family &amp; Growth Log</h4>
       <div id="family-tree-list"></div>
     </div>
 
     <div class="panel" id="grave-panel">
-      <h4 id="grave-panel-title">Grave Action</h4>
-      <p id="grave-panel-detail" class="panel-note"></p>
+      <h4 id="grave-panel-title">Grave</h4>
+      <p class="panel-note" id="grave-panel-detail"></p>
       <div class="grave-actions">
-        <button type="button" class="primary" id="revive-grave-btn">✨ Revive (0 Strikes)</button>
-        <button type="button" id="replace-grave-btn">🪦 Clear / Replace</button>
-        <button type="button" id="close-grave-btn">Cancel</button>
+        <button type="button" class="primary" id="revive-grave-btn">✨ Revive (Next Qtr)</button>
+        <button type="button" id="replace-grave-btn">🌱 Clear / Replace</button>
+        <button type="button" id="close-grave-btn">Close</button>
       </div>
     </div>
 
     <div class="panel" id="test-panel">
-      <h4>Manual Test Box</h4>
-      <p class="panel-note" id="test-date-readout">Sim Date: Jan 1, 2027 (2027-01-01) • Week 1</p>
+      <h4>Test Controls (Simulates 2027+ &amp; Quarter/Day Progression)</h4>
+      <div class="panel-note" id="test-date-readout" style="margin-bottom:6px; font-weight:700;"></div>
       <div class="test-grid">
-        <div>
-          <label for="test-daily-pct">Today's Daily % (0–100)</label>
+        <label>
+          Daily % (0–100)
           <input type="number" id="test-daily-pct" min="0" max="100" value="85" />
-        </div>
-        <div>
-          <label for="test-week-num">Week # (1–12)</label>
+        </label>
+        <label>
+          Week # (1–12)
           <input type="number" id="test-week-num" min="1" max="12" value="1" />
-        </div>
-        <div class="full-span">
-          <label for="test-goal-preset">Completed Goals This Week</label>
+        </label>
+        <label>
+          Completed Goals
           <select id="test-goal-preset">
-            <option value="none">0 goals completed (+1.5 strikes split)</option>
-            <option value="easy">1 Easy goal completed (5 XP • +1.0 strike split)</option>
-            <option value="medium" selected>1 Medium goal completed (10 XP • 0 strikes)</option>
-            <option value="hard">1 Hard goal completed (15 XP • 0 strikes)</option>
-            <option value="hard_easy">1 Hard + 1 Easy completed (20 XP • 0 strikes)</option>
+            <option value="none">None (0 goals)</option>
+            <option value="easy">1 Easy (+1)</option>
+            <option value="medium" selected>1 Medium (+3)</option>
+            <option value="hard">1 Hard (+5)</option>
+            <option value="mixed">Easy + Hard (+6)</option>
           </select>
-        </div>
-        <div>
-          <label for="test-quarter">Quarter (Locked unless unlocked below)</label>
-          <select id="test-quarter" disabled>
-            <option value="Q1" selected>Q1 (Wks 1–4)</option>
-            <option value="Q2">Q2 (Wks 5–8)</option>
-            <option value="Q3">Q3 (Wks 9–12)</option>
-            <option value="Q4">Q4 (Wks 9–12)</option>
+        </label>
+        <label>
+          Quarter
+          <select id="test-quarter">
+            <option value="Q1">Q1 (Winter)</option>
+            <option value="Q2">Q2 (Spring)</option>
+            <option value="Q3">Q3 (Summer)</option>
+            <option value="Q4">Q4 (Fall)</option>
           </select>
-        </div>
-        <div>
-          <label>&nbsp;</label>
-          <button type="button" class="primary" id="apply-test-btn" style="width:100%;">Apply Test Values</button>
-        </div>
-        <div class="full-span">
-          <button type="button" id="sim-day-btn" style="width:100%;">
-            ⏭️ Simulate +1 Day (Age Needs/Dirt • Refresh Gifts)
-          </button>
-          <button type="button" id="care-check-btn" style="margin-top:6px; width:100%;">
-            Check Care Needs Now (-0.1 XP per neglected need)
-          </button>
-          <button type="button" id="undo-penalty-btn" style="margin-top:6px; width:100%;">
-            ↩️ Undo Last Penalty / Strike Change
-          </button>
-          <button type="button" id="next-quarter-btn" style="margin-top:6px; width:100%;">
-            Advance to Next Quarter (Age-Up • Auto-Baby Check)
-          </button>
-          <label class="inline-check">
-            <input type="checkbox" id="free-quarter-switch" />
-            Allow switching quarters manually while testing
-          </label>
-          <label class="inline-check">
-            <input type="checkbox" id="free-world-switch" />
-            Allow switching worlds anytime while testing (unchecked = locked to year world)
-          </label>
-          <label class="inline-check">
-            <input type="checkbox" id="override-date-lock" checked />
-            Bypass "After Dec 31, 2026" lock while testing
-          </label>
-          <button type="button" id="reset-save-btn" style="margin-top:6px; width:100%;">Reset Saved Progress</button>
-        </div>
+        </label>
       </div>
+
+      <div class="test-actions">
+        <button type="button" class="primary" id="apply-test-btn">Apply Day/Week</button>
+        <button type="button" id="sim-day-btn">⏭️ +1 Sim Day</button>
+        <button type="button" id="care-check-btn">Run Care Check</button>
+        <button type="button" id="undo-penalty-btn">↩️ Undo Strike/Pen</button>
+        <button type="button" id="next-quarter-btn">Next Quarter →</button>
+        <button type="button" id="reset-save-btn">Reset Save</button>
+      </div>
+
+      <label class="toggle-row">
+        <input type="checkbox" id="override-date-lock" checked />
+        Override 2027 date lock for testing
+      </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="free-world-switch" checked />
+        Allow free world switching anytime (Test)
+      </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="free-quarter-switch" checked />
+        Allow free quarter jumping in test panel
+      </label>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="year-world-modal">
+    <div class="modal-card">
+      <h3 id="year-modal-title">Welcome to 2027 — Choose Your World</h3>
+      <p>Each year locks into one world (unless unlocked in Test).</p>
+      <div class="world-choice-grid" id="year-world-choices"></div>
     </div>
   </div>
 
