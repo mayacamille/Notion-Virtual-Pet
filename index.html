@@ -19,7 +19,10 @@
       <span class="xp-text" id="xp-readout">0 Qtr XP</span>
     </div>
 
-    <canvas id="room" width="366" height="195"></canvas>
+    <div class="room-wrap">
+      <canvas id="room" width="366" height="195"></canvas>
+      <div class="grave-tooltip" id="grave-tooltip" role="tooltip"></div>
+    </div>
 
     <div class="action-bar">
       <button type="button" id="pet-btn">🖐️ Pet</button>
@@ -40,14 +43,25 @@
 
     <div class="sub-row">
       <span id="lock-status">Unlocks after Dec 31, 2026</span>
-      <span id="pets-count">Residents: 1 / 4</span>
+      <span id="pets-count">Residents: 0 / 4</span>
     </div>
 
     <!-- Adoption & Quarter-End Village Panel -->
     <div class="panel" id="adopt-panel">
-      <h4 id="adopt-panel-title">Adopt a Resident (Max 4/Year)</h4>
+      <h4 id="adopt-panel-title">Choose a Resident for This Quarter (Max 4/Year)</h4>
       <div class="adopt-grid" id="adopt-choices"></div>
       <div id="village-quarter-box" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- Next-Quarter Grave Action Panel (Revive or Replace/Clear) -->
+    <div class="panel" id="grave-panel">
+      <h4 id="grave-panel-title">Grave Action</h4>
+      <p id="grave-panel-detail" class="panel-note"></p>
+      <div class="grave-actions">
+        <button type="button" class="primary" id="revive-grave-btn">✨ Revive (0 Strikes)</button>
+        <button type="button" id="replace-grave-btn">🪦 Clear / Replace</button>
+        <button type="button" id="close-grave-btn">Cancel</button>
+      </div>
     </div>
 
     <!-- Manual Test Input Box -->
@@ -89,6 +103,10 @@
           <button type="button" id="care-check-btn" style="width:100%;">
             Check Care Needs Now (-0.1 XP per neglected need)
           </button>
+          <label class="inline-check">
+            <input type="checkbox" id="free-world-switch" checked />
+            Allow switching worlds anytime while testing (uncheck for per-quarter lock)
+          </label>
           <label class="inline-check">
             <input type="checkbox" id="override-date-lock" checked />
             Bypass "After Dec 31, 2026" lock while testing

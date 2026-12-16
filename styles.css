@@ -56,10 +56,19 @@ body {
   border-radius: 999px;
 }
 
+#world-select:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
 .xp-text {
   font-weight: 800;
   color: var(--accent);
   white-space: nowrap;
+}
+
+.room-wrap {
+  position: relative;
 }
 
 canvas {
@@ -74,6 +83,21 @@ canvas {
 
 canvas:active {
   cursor: grabbing;
+}
+
+.grave-tooltip {
+  position: absolute;
+  pointer-events: none;
+  display: none;
+  background: rgba(44, 38, 35, 0.94);
+  color: #fffdf9;
+  font-size: 11px;
+  line-height: 1.35;
+  padding: 6px 8px;
+  border-radius: 8px;
+  max-width: 210px;
+  z-index: 5;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
 }
 
 .action-bar {
@@ -162,6 +186,19 @@ button.primary {
 .panel h4 {
   margin: 0 0 8px;
   font-size: 12.5px;
+}
+
+.panel-note {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.grave-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .adopt-grid {

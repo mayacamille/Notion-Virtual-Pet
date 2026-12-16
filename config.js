@@ -1,9 +1,25 @@
 const PET_CONFIG = {
   activeAfter: new Date("2026-12-31T23:59:59"),
-  storageKey: "pet_12wk_worlds_v1",
+  storageKey: "pet_12wk_worlds_v3",
   maxResidentsPerYear: 4,
   carePenaltyPerNeed: 0.1,
   lowCareThreshold: 35,
+  graveIcon: "🪦",
+
+  quarterOrder: {
+    Q1: 1,
+    Q2: 2,
+    Q3: 3,
+    Q4: 4,
+  },
+
+  // Seasonal props mapped by quarter
+  seasonalProps: {
+    Q1: { season: "Winter", emoji: "🎄", x: 318, y: 128, size: 32 },
+    Q2: { season: "Spring", emoji: "🌸", x: 322, y: 132, size: 24 },
+    Q3: { season: "Summer", emoji: "☀️", x: 332, y: 34, size: 28 },
+    Q4: { season: "Fall", emoji: "🎃", x: 324, y: 164, size: 24 },
+  },
 
   xpByDifficulty: {
     Easy: 5,
@@ -59,7 +75,7 @@ const PET_CONFIG = {
       skyTop: "#efe9fa",
       floorTop: "#cfc3e6",
       floorBottom: "#baa9db",
-      foodIcon: " berries",
+      foodIcon: "🫐",
       waterIcon: "✨",
       ballIcon: "🔮",
       roster: [
