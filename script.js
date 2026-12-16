@@ -189,7 +189,7 @@ function canSpawnDailyPoop(r) {
     r.poopDayKey = today;
     r.poopsToday = 0;
   }
-  const dailyCap = (r.id.charCodeAt(0) % 2) + 1; // 1 or 2 poops per day per resident, staggered
+  const dailyCap = (r.id.charCodeAt(0) % 2) + 1;
   return (r.poopsToday || 0) < dailyCap;
 }
 
@@ -680,7 +680,7 @@ function closeGravePanel() {
 }
 
 window.startFamilyRename = function (residentId) {
-  editingFamilyResidentId = residentId;
+  editingFamilyResidentId = editingFamilyResidentId === residentId ? null : residentId;
   inspectedResidentId = residentId;
   renderFamilyPanel();
   renderNeedsStrip();
@@ -1375,16 +1375,19 @@ window.haveBabyFromPair = function (parentAId, parentBId) {
 
 function applyPendingRenameFromInput() {
   const input = byId("rename-input");
-  if (!input || !pendingRenameId) return;
-  const target = getCurrentResidents().find((r) => r.id === pendingRenameId && !r.isGrave);
-  const nextName = input.value.trim();
+  const target = pendingRenameId
+    ? getCurrentResidents().find((r) => r.id === pendingRenameId && !r.isGrave)
+    : getSelectedOrFirstResident();
+  const nextName = input?.value.trim();
+
   if (target && nextName) {
     target.name = nextName;
     inspectedResidentId = target.id;
   }
   pendingRenameId = null;
-  input.value = "";
+  if (input) input.value = "";
   saveGame();
+  syncPendingRenameRow();
   renderNeedsStrip(target || null);
   renderFamilyPanel();
   renderCarousel();
