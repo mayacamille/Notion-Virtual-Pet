@@ -56,8 +56,10 @@ body {
   border-radius: 999px;
 }
 
-#world-select:disabled {
-  opacity: 0.72;
+#world-select:disabled,
+select:disabled,
+button:disabled {
+  opacity: 0.58;
   cursor: not-allowed;
 }
 
@@ -88,7 +90,7 @@ canvas:active {
 .modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(44, 38, 35, 0.58);
+  background: rgba(44, 38, 35, 0.62);
   border-radius: 12px;
   display: none;
   align-items: center;
@@ -164,7 +166,7 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+button:hover:not(:disabled) {
   background: var(--accent-soft);
 }
 

@@ -1,10 +1,19 @@
 const PET_CONFIG = {
   activeAfter: new Date("2026-12-31T23:59:59"),
-  storageKey: "pet_12wk_worlds_v5",
+  storageKey: "pet_12wk_worlds_v6",
+  legacyKeys: [
+    "pet_12wk_worlds_v1",
+    "pet_12wk_worlds_v2",
+    "pet_12wk_worlds_v3",
+    "pet_12wk_worlds_v4",
+    "pet_12wk_worlds_v5",
+  ],
   maxResidentsPerYear: 4,
   carePenaltyPerNeed: 0.1,
   lowCareThreshold: 35,
   graveIcon: "🪦",
+
+  quarters: ["Q1", "Q2", "Q3", "Q4"],
 
   quarterOrder: {
     Q1: 1,

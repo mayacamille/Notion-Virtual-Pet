@@ -1,6 +1,9 @@
 const GOAL_PRESETS = PET_CONFIG.goalPresets;
 let selectedGrave = null;
 
+// Clear any legacy localStorage keys so old starter cats/states never bleed through
+(PET_CONFIG.legacyKeys || []).forEach((k) => localStorage.removeItem(k));
+
 function roundXp(val) {
   return Math.round(Math.max(0, val) * 10) / 10;
 }
@@ -36,7 +39,7 @@ function createInitialState(year = 2027) {
     year,
     quarter: "Q1",
     world: "domestic",
-    worldByYear: {}, // e.g. { "2027": "aquarium" } — null/missing triggers start-of-year pop-up
+    worldByYear: {}, // Empty at start of each year so the World Pop-up opens first
     adoptedByWorldAndQuarter: {},
     quarterXp: 0,
     carePenaltyTotal: 0,
@@ -80,8 +83,11 @@ function isUnlocked() {
 }
 
 function isFreeWorldSwitch() {
-  const freeSwitch = document.getElementById("free-world-switch");
-  return freeSwitch ? Boolean(freeSwitch.checked) : false;
+  return Boolean(document.getElementById("free-world-switch")?.checked);
+}
+
+function isFreeQuarterSwitch() {
+  return Boolean(document.getElementById("free-quarter-switch")?.checked);
 }
 
 function needsYearWorldChoice() {
@@ -119,7 +125,6 @@ window.selectYearWorld = function (worldKey) {
   renderYearWorldModal();
   renderCarousel();
   renderAdoptPanel();
-  // Automatically open the Adopt panel so you can pick your first resident right away
   document.getElementById("adopt-panel").classList.add("open");
 };
 
@@ -253,7 +258,7 @@ function openGravePanel(grave) {
   document.getElementById("grave-panel-title").textContent = `${grave.name}'s Grave (${grave.passedQuarter || game.quarter})`;
   document.getElementById("grave-panel-detail").textContent = unlockedAction
     ? "A new quarter has begun. Revive this resident at 0 strikes, or clear/replace the grave."
-    : "This grave stays until the start of the next quarter (switch Quarter in Test Box to preview next-quarter actions).";
+    : "This grave stays until the start of the next quarter (advance quarter in Test Box to act).";
 
   document.getElementById("revive-grave-btn").disabled = !unlockedAction;
   document.getElementById("replace-grave-btn").disabled = !unlockedAction;
@@ -575,11 +580,15 @@ function renderCarousel() {
   const unlocked = isUnlocked();
   const residents = getCurrentResidents();
   const worldSelect = document.getElementById("world-select");
+  const testQuarterSelect = document.getElementById("test-quarter");
   const lockedYearWorld = game.worldByYear[String(game.year)];
 
   document.getElementById("quarter-pill").textContent = `${game.year} • ${game.quarter}`;
   worldSelect.value = game.world;
   worldSelect.disabled = !isFreeWorldSwitch() && Boolean(lockedYearWorld);
+
+  testQuarterSelect.value = game.quarter;
+  testQuarterSelect.disabled = !isFreeQuarterSwitch();
 
   document.getElementById("xp-readout").textContent = unlocked
     ? `${game.quarterXp} Qtr XP`
@@ -618,7 +627,7 @@ function renderAdoptPanel() {
   if (atCap) {
     container.innerHTML = `<div class="full-span" style="text-align:center;">Max 4 residents reached in ${wCfg.label}.</div>`;
   } else if (alreadyAdoptedThisQtr) {
-    container.innerHTML = `<div class="full-span" style="text-align:center;">Switch Quarter in Test Box to adopt again in ${wCfg.label}.</div>`;
+    container.innerHTML = `<div class="full-span" style="text-align:center;">Already adopted in ${game.quarter}. Advance to next quarter to adopt again.</div>`;
   } else {
     container.innerHTML = wCfg.roster
       .map(
@@ -768,9 +777,11 @@ document.getElementById("apply-test-btn").addEventListener("click", () => {
   const pct = Math.max(0, Math.min(100, Number(document.getElementById("test-daily-pct").value) || 0));
   const wkNum = Math.max(1, Math.min(12, Number(document.getElementById("test-week-num").value) || 1));
   const presetKey = document.getElementById("test-goal-preset").value;
-  const qtr = document.getElementById("test-quarter").value;
 
-  game.quarter = qtr;
+  if (isFreeQuarterSwitch()) {
+    game.quarter = document.getElementById("test-quarter").value;
+  }
+
   const todayKey = new Date().toISOString().slice(0, 10);
   game.dailyLog[todayKey] = pct;
 
@@ -781,17 +792,31 @@ document.getElementById("care-check-btn").addEventListener("click", () => {
   applyCareCheck();
 });
 
-document.getElementById("next-year-btn").addEventListener("click", () => {
+document.getElementById("next-quarter-btn").addEventListener("click", () => {
   closeGravePanel();
-  document.getElementById("adopt-panel").classList.remove("open");
-  game.year += 1;
-  game.quarter = "Q1";
-  game.quarterXp = 0;
-  game.carePenaltyTotal = 0;
-  game.weeks = [];
-  game.dailyLog = {};
+  const idx = PET_CONFIG.quarters.indexOf(game.quarter);
+  if (idx < PET_CONFIG.quarters.length - 1) {
+    game.quarter = PET_CONFIG.quarters[idx + 1];
+    game.quarterXp = 0;
+    game.carePenaltyTotal = 0;
+    game.weeks = [];
+    game.dailyLog = {};
+  } else {
+    // Moving past Q4 starts a new year with the World Pop-up
+    game.year += 1;
+    game.quarter = "Q1";
+    game.quarterXp = 0;
+    game.carePenaltyTotal = 0;
+    game.weeks = [];
+    game.dailyLog = {};
+  }
   saveGame();
   renderYearWorldModal();
+  renderAdoptPanel();
+  renderCarousel();
+});
+
+document.getElementById("free-quarter-switch").addEventListener("change", () => {
   renderCarousel();
 });
 
