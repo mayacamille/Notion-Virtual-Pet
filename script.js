@@ -7,6 +7,37 @@ let petModeActive = false;
 let babyToastTimer = null;
 let lastPenaltySnapshot = null;
 
+const DEFAULT_WORLD_ROSTERS = {
+  domestic: [
+    { id: "puppy-f", speciesId: "puppy", baseName: "Puppy", emoji: "🐶", sex: "F", stage: 3 },
+    { id: "kitten-m", speciesId: "kitten", baseName: "Kitten", emoji: "🐱", sex: "M", stage: 3 },
+    { id: "bunny-f", speciesId: "bunny", baseName: "Bunny", emoji: "🐰", sex: "F", stage: 3 },
+  ],
+  aquarium: [
+    { id: "fish-f", speciesId: "fish", baseName: "Fish", emoji: "🐠", sex: "F", stage: 3 },
+    { id: "turtle-m", speciesId: "turtle", baseName: "Turtle", emoji: "🐢", sex: "M", stage: 3 },
+    { id: "octopus-f", speciesId: "octopus", baseName: "Octopus", emoji: "🐙", sex: "F", stage: 3 },
+  ],
+  village: [
+    { id: "villager-f", speciesId: "human", baseName: "Villager", emoji: "🧑🏽", babyEmoji: "👶🏽", sex: "F", stage: 3 },
+    { id: "villager-m", speciesId: "human", baseName: "Villager", emoji: "👨🏽", babyEmoji: "👶🏽", sex: "M", stage: 3 },
+  ],
+  fantasy: [
+    { id: "dragon-f", speciesId: "dragon", baseName: "Dragon", emoji: "🐉", sex: "F", stage: 3 },
+    { id: "unicorn-m", speciesId: "unicorn", baseName: "Unicorn", emoji: "🦄", sex: "M", stage: 3 },
+    { id: "phoenix-f", speciesId: "phoenix", baseName: "Phoenix", emoji: "🐦‍🔥", sex: "F", stage: 3 },
+  ],
+};
+
+function getRosterForWorld(worldKey) {
+  const worldsCfg = PET_CONFIG?.worlds || {};
+  const wCfg = worldsCfg[worldKey] || worldsCfg.domestic || {};
+  if (Array.isArray(wCfg.roster) && wCfg.roster.length > 0) {
+    return wCfg.roster;
+  }
+  return DEFAULT_WORLD_ROSTERS[worldKey] || DEFAULT_WORLD_ROSTERS.domestic;
+}
+
 (PET_CONFIG.legacyKeys || []).forEach((k) => localStorage.removeItem(k));
 
 function byId(id) {
@@ -337,9 +368,7 @@ function shouldAutoBabyForPair(pair, list) {
   if (a.isGrave || b.isGrave) return false;
   const { avg } = getDailyStats();
   const affinity = getAffinity(a.id, b.id);
-  const bothWellCared =
-    getAverageNeed(a) >= 75 &&
-    getAverageNeed(b) >= 75;
+  const bothWellCared = getAverageNeed(a) >= 75 && getAverageNeed(b) >= 75;
 
   const highPerfTrigger = avg !== null && avg >= 80 && hasZeroStrikesInWorld(list);
   const strongBondTrigger =
@@ -1404,28 +1433,30 @@ function renderCarousel() {
 }
 
 function renderAdoptPanel() {
-  const wCfg = PET_CONFIG.worlds[game.world] || PET_CONFIG.worlds.domestic;
+  const wCfg = PET_CONFIG?.worlds?.[game.world] || PET_CONFIG?.worlds?.domestic || { label: "World" };
+  const roster = getRosterForWorld(game.world);
   const residents = getCurrentResidents();
   const container = byId("adopt-choices");
   if (!container) return;
 
-  const atCap = residents.length >= PET_CONFIG.maxResidentsPerYear;
+  const cap = PET_CONFIG?.maxResidentsPerYear || 4;
+  const atCap = residents.length >= cap;
   const qtrKey = `${game.year}|${game.world}|${game.quarter}`;
-  const alreadyAdoptedThisQtr = Boolean(game.adoptedByYearWorldQuarter[qtrKey]);
+  const alreadyAdoptedThisQtr = Boolean(game.adoptedByYearWorldQuarter?.[qtrKey]);
 
   if (byId("adopt-panel-title")) {
     byId("adopt-panel-title").textContent =
       residents.length === 0
         ? `Pick Your First ${wCfg.label} Resident for ${game.quarter}`
-        : `Adopt for ${wCfg.label} (Max 4/Year • Auto-Baby on Strong Quarter)`;
+        : `Adopt for ${wCfg.label} (Max ${cap}/Year • Auto-Baby on Strong Quarter)`;
   }
 
   if (atCap) {
-    container.innerHTML = `<div class="full-span" style="text-align:center;">Max 4 residents reached in ${wCfg.label}.</div>`;
+    container.innerHTML = `<div class="full-span" style="text-align:center;">Max ${cap} residents reached in ${wCfg.label}.</div>`;
   } else if (alreadyAdoptedThisQtr) {
     container.innerHTML = `<div class="full-span" style="text-align:center;">Already adopted in ${game.quarter}. Advance to next quarter to adopt again.</div>`;
   } else {
-    container.innerHTML = wCfg.roster
+    container.innerHTML = roster
       .map((item, idx) => {
         const previewName = formatNumberedName(residents, item.baseName, item.sex, false);
         return `
@@ -1443,11 +1474,12 @@ function renderAdoptPanel() {
 window.adoptResident = function (rosterIndex) {
   if (needsYearWorldChoice()) return;
   const residents = getCurrentResidents();
+  const cap = PET_CONFIG?.maxResidentsPerYear || 4;
   const qtrKey = `${game.year}|${game.world}|${game.quarter}`;
-  if (residents.length >= PET_CONFIG.maxResidentsPerYear || game.adoptedByYearWorldQuarter[qtrKey]) return;
+  if (residents.length >= cap || game.adoptedByYearWorldQuarter?.[qtrKey]) return;
 
-  const wCfg = PET_CONFIG.worlds[game.world] || PET_CONFIG.worlds.domestic;
-  const chosen = wCfg.roster[rosterIndex] || wCfg.roster[0];
+  const roster = getRosterForWorld(game.world);
+  const chosen = roster[rosterIndex] || roster[0];
   const numberedName = formatNumberedName(residents, chosen.baseName, chosen.sex, false);
   const spot = findSafeSpotAvoidingBowls(132 + residents.length * 42);
   const created = makeResident(
