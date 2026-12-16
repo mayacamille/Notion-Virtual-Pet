@@ -21,7 +21,7 @@ body {
 }
 
 .widget {
-  max-width: 390px;
+  max-width: 396px;
   margin: 0 auto;
   background: var(--card);
   border: 1px solid var(--border);
@@ -34,7 +34,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 8px;
   font-size: 12px;
 }
@@ -43,13 +43,23 @@ body {
   background: var(--accent-soft);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 4px 9px;
+  padding: 4px 8px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+#world-select {
+  width: auto;
+  padding: 3px 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 999px;
 }
 
 .xp-text {
   font-weight: 800;
   color: var(--accent);
+  white-space: nowrap;
 }
 
 canvas {
@@ -58,7 +68,6 @@ canvas {
   height: 195px;
   border-radius: 12px;
   border: 1px solid var(--border);
-  background: linear-gradient(180deg, #fbf6ee 0%, #efe4d3 72%, #e2d2bc 72%, #d8c4a8 100%);
   touch-action: none;
   cursor: grab;
 }
@@ -70,7 +79,7 @@ canvas:active {
 .action-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
   margin-top: 8px;
 }
 
@@ -79,8 +88,8 @@ button {
   border: 1px solid var(--border);
   color: var(--text);
   border-radius: 8px;
-  padding: 5px 9px;
-  font-size: 12px;
+  padding: 5px 8px;
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
 }

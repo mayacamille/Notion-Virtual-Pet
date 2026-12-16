@@ -3,24 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>12-Week Virtual Pet</title>
+  <title>12-Week Pet & World Widget</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="widget">
     <div class="header">
       <span class="pill" id="quarter-pill">2027 • Q1</span>
+      <select id="world-select" aria-label="Choose world">
+        <option value="domestic">🐾 Domestic</option>
+        <option value="aquarium">🐠 Aquarium</option>
+        <option value="village">🏡 Village</option>
+        <option value="fantasy">✨ Fantasy</option>
+      </select>
       <span class="xp-text" id="xp-readout">0 Qtr XP</span>
     </div>
 
     <canvas id="room" width="366" height="195"></canvas>
 
     <div class="action-bar">
-      <button type="button" id="feed-btn">🍖 Food Bowl</button>
-      <button type="button" id="water-btn">💧 Water Bowl</button>
-      <button type="button" id="ball-btn">⚽ Toss Ball</button>
-      <button type="button" id="adopt-toggle-btn">+ Adopt Pet</button>
-      <button type="button" id="test-toggle-btn">🧪 Test Box</button>
+      <button type="button" id="pet-btn">🖐️ Pet</button>
+      <button type="button" id="feed-btn">🍖 Food</button>
+      <button type="button" id="water-btn">💧 Water</button>
+      <button type="button" id="ball-toggle-btn">⚽ Ball: Out</button>
+      <button type="button" id="adopt-toggle-btn">+ Adopt</button>
+      <button type="button" id="test-toggle-btn">🧪 Test</button>
     </div>
 
     <div class="carousel">
@@ -33,13 +40,14 @@
 
     <div class="sub-row">
       <span id="lock-status">Unlocks after Dec 31, 2026</span>
-      <span id="pets-count">Pets: 1 / 4</span>
+      <span id="pets-count">Residents: 1 / 4</span>
     </div>
 
-    <!-- Preset Quarter Adoption Picker (Up to 1 per quarter, max 4 per year) -->
+    <!-- Adoption & Quarter-End Village Panel -->
     <div class="panel" id="adopt-panel">
-      <h4>Choose a Pet for This Quarter (Max 4/Year)</h4>
+      <h4 id="adopt-panel-title">Adopt a Resident (Max 4/Year)</h4>
       <div class="adopt-grid" id="adopt-choices"></div>
+      <div id="village-quarter-box" style="margin-top:8px;"></div>
     </div>
 
     <!-- Manual Test Input Box -->
@@ -78,11 +86,14 @@
           <button type="button" class="primary" id="apply-test-btn" style="width:100%;">Apply Test Values</button>
         </div>
         <div class="full-span">
+          <button type="button" id="care-check-btn" style="width:100%;">
+            Check Care Needs Now (-0.1 XP per neglected need)
+          </button>
           <label class="inline-check">
             <input type="checkbox" id="override-date-lock" checked />
             Bypass "After Dec 31, 2026" lock while testing
           </label>
-          <button type="button" id="reset-save-btn" style="margin-top:6px; width:100%;">Reset Saved Pet Progress</button>
+          <button type="button" id="reset-save-btn" style="margin-top:6px; width:100%;">Reset Saved Progress</button>
         </div>
       </div>
     </div>
