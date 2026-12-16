@@ -1,6 +1,12 @@
+// ============================================================================
+// 1. GLOBAL DATES, STORAGE KEYS & CORE CAPS
+// ============================================================================
 const PET_CONFIG = {
+  // Date when live 2027 rules activate unless overridden in Test mode
   activeAfter: new Date("2026-12-31T23:59:59"),
-  storageKey: "pet_12wk_worlds_v10",
+
+  // Current save key + legacy save keys cleared on startup
+  storageKey: "pet_12wk_worlds_v11",
   legacyKeys: [
     "pet_12wk_worlds_v1",
     "pet_12wk_worlds_v2",
@@ -11,23 +17,40 @@ const PET_CONFIG = {
     "pet_12wk_worlds_v7",
     "pet_12wk_worlds_v8",
     "pet_12wk_worlds_v9",
+    "pet_12wk_worlds_v10",
   ],
+
+  // Yearly cap, initial needs, care check thresholds & baby/bond rules
   maxResidentsPerYear: 4,
   startingNeedValue: 85,
-  carePenaltyPerNeed: 0.1,
+  carePenaltyPerNeed: 0.1,        // -0.1 XP per need below lowCareThreshold (35)
   lowCareThreshold: 35,
-  highPerformanceThreshold: 80,
-  bondAutoBabyThreshold: 60,
-  bondDailyThreshold: 70,
+  highPerformanceThreshold: 80,   // >= 80% dailies + 0 strikes auto-baby threshold
+  bondAutoBabyThreshold: 60,      // >= 60 relationship affinity threshold
+  bondDailyThreshold: 70,         // >= 70% dailies + 0 strikes + bond >= 60 + well-kept needs
   wellCaredNeedThreshold: 65,
+
+  // Canvas markers & crib placement
   graveIcon: "🪦",
   poopIcon: "💩",
+  pregnantIcon: "🤰",
+  retiredIcon: "🏖️",
+  crib: {
+    x: 278,
+    y: 152,
+    snapRadius: 42,
+    careRadius: 52,
+    emoji: "🛏️",
+  },
 
+  // ==========================================================================
+  // 2. DAILY GIFT ALLOWANCE, QUARTERS, GROWTH STAGES & SEASONAL PROPS
+  // ==========================================================================
   giftAllowanceByDaily: {
-    perfect: 3,
-    good: 2,
-    partial: 1,
-    base: 1,
+    perfect: 3,   // 100% dailies
+    good: 2,      // 60-99% dailies
+    partial: 1,   // 1-59% dailies
+    base: 1,      // 0% or unlogged
   },
 
   quarters: ["Q1", "Q2", "Q3", "Q4"],
@@ -39,6 +62,7 @@ const PET_CONFIG = {
     Q4: 4,
   },
 
+  // Stage 0 = Baby (born babies), Stage 1 = Kid, Stage 2 = Teen, Stage 3 = Adult (adopted)
   growthStages: [
     { stage: 0, label: "Baby", scale: 0.72 },
     { stage: 1, label: "Kid", scale: 0.84 },
@@ -46,6 +70,7 @@ const PET_CONFIG = {
     { stage: 3, label: "Adult", scale: 1.0 },
   ],
 
+  // Seasonal canvas props per quarter
   seasonalProps: {
     Q1: { season: "Winter", emoji: "🎄", x: 318, y: 128, size: 32 },
     Q2: { season: "Spring", emoji: "🌸", x: 322, y: 132, size: 24 },
@@ -53,6 +78,9 @@ const PET_CONFIG = {
     Q4: { season: "Fall", emoji: "🎃", x: 324, y: 164, size: 24 },
   },
 
+  // ==========================================================================
+  // 3. WEEKLY GOAL XP & WORLD DEFINITIONS (DOMESTIC, AQUARIUM, VILLAGE, FANTASY)
+  // ==========================================================================
   xpByDifficulty: {
     Easy: 5,
     Medium: 10,
@@ -80,6 +108,7 @@ const PET_CONFIG = {
         { id: "rabbit-m", speciesId: "rabbit", baseName: "Rabbit", emoji: "🐇", babyEmoji: "🐰", sex: "M", stage: 3 },
       ],
     },
+
     aquarium: {
       label: "Aquarium",
       icon: "🐠",
@@ -100,6 +129,7 @@ const PET_CONFIG = {
         { id: "turtle-m", speciesId: "turtle", baseName: "Turtle", emoji: "🐢", babyEmoji: "🐢", sex: "M", stage: 3 },
       ],
     },
+
     village: {
       label: "Village",
       icon: "🏡",
@@ -134,6 +164,7 @@ const PET_CONFIG = {
         },
       ],
     },
+
     fantasy: {
       label: "Fantasy",
       icon: "✨",
@@ -156,6 +187,9 @@ const PET_CONFIG = {
     },
   },
 
+  // ==========================================================================
+  // 4. TEST PANEL GOAL PRESETS
+  // ==========================================================================
   goalPresets: {
     none: [],
     easy: [{ difficulty: "Easy" }],

@@ -8,6 +8,9 @@
 </head>
 <body>
   <div class="widget">
+    <!-- ==================================================================== -->
+    <!-- 1. TOP BAR: QUARTER PILL, WORLD SELECTOR & QTR XP READOUT            -->
+    <!-- ==================================================================== -->
     <div id="baby-toast" class="baby-toast" role="status" aria-live="polite"></div>
 
     <div class="top-bar">
@@ -21,11 +24,17 @@
       <span class="xp-badge" id="xp-readout">0 Qtr XP</span>
     </div>
 
+    <!-- ==================================================================== -->
+    <!-- 2. MAIN CANVAS STAGE & GRAVE HOVER TOOLTIP                           -->
+    <!-- ==================================================================== -->
     <div class="stage-wrap">
       <canvas id="room" width="360" height="190"></canvas>
       <div class="grave-tooltip" id="grave-tooltip"></div>
     </div>
 
+    <!-- ==================================================================== -->
+    <!-- 3. ACTION BUTTONS: PET MODE, CARE, BALL, ADOPT, FAMILY & TEST      -->
+    <!-- ==================================================================== -->
     <div class="action-bar">
       <button type="button" id="pet-btn">🖐️ Pet: OFF</button>
       <button type="button" id="gift-btn">🎁 Gift (1/1)</button>
@@ -38,6 +47,9 @@
       <button type="button" id="test-toggle-btn">🧪 Test</button>
     </div>
 
+    <!-- ==================================================================== -->
+    <!-- 4. RESIDENT INSPECT STACK, RENAME INPUT, CAROUSEL & META FOOTER      -->
+    <!-- ==================================================================== -->
     <div class="status-stack" id="status-stack">
       <div class="status-empty">Hover or tap a living resident to see needs</div>
     </div>
@@ -61,17 +73,23 @@
       <span id="pets-count">Residents: 0 / 4</span>
     </div>
 
+    <!-- ==================================================================== -->
+    <!-- 5. DRAWER PANELS: ADOPT / TRY BABY, FAMILY LOG, GRAVE & TEST PANEL   -->
+    <!-- ==================================================================== -->
+    <!-- Adopt, Try-for-Baby & Same-Sex Adoption drawer -->
     <div class="panel" id="adopt-panel">
       <h4 id="adopt-panel-title">Choose a Resident for This Quarter (Max 4/Year)</h4>
       <div class="adopt-grid" id="adopt-choices"></div>
       <div id="try-baby-box" style="margin-top:8px;"></div>
     </div>
 
+    <!-- Family, Intimacy, Retirement & Growth log drawer -->
     <div class="panel" id="family-panel">
       <h4 id="family-panel-title">Family &amp; Growth Log</h4>
       <div id="family-tree-list"></div>
     </div>
 
+    <!-- Grave actions drawer (Revive next quarter or Clear/Replace) -->
     <div class="panel" id="grave-panel">
       <h4 id="grave-panel-title">Grave</h4>
       <p class="panel-note" id="grave-panel-detail"></p>
@@ -82,6 +100,7 @@
       </div>
     </div>
 
+    <!-- Simulation & testing controls drawer -->
     <div class="panel" id="test-panel">
       <h4>Test Controls (Simulates 2027+ &amp; Quarter/Day Progression)</h4>
       <div class="panel-note" id="test-date-readout" style="margin-bottom:6px; font-weight:700;"></div>
@@ -98,10 +117,10 @@
           Completed Goals
           <select id="test-goal-preset">
             <option value="none">None (0 goals)</option>
-            <option value="easy">1 Easy (+1)</option>
-            <option value="medium" selected>1 Medium (+3)</option>
-            <option value="hard">1 Hard (+5)</option>
-            <option value="mixed">Easy + Hard (+6)</option>
+            <option value="easy">1 Easy (+5)</option>
+            <option value="medium" selected>1 Medium (+10)</option>
+            <option value="hard">1 Hard (+15)</option>
+            <option value="hard_easy">Hard + Easy (+20)</option>
           </select>
         </label>
         <label>
@@ -139,6 +158,9 @@
     </div>
   </div>
 
+  <!-- ====================================================================== -->
+  <!-- 6. YEARLY WORLD SELECTION MODAL                                        -->
+  <!-- ====================================================================== -->
   <div class="modal-backdrop" id="year-world-modal">
     <div class="modal-card">
       <h3 id="year-modal-title">Welcome to 2027 — Choose Your World</h3>
