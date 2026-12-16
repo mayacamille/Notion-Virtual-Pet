@@ -633,20 +633,22 @@ function applyWeeklyResult(weekNumber, completedGoals) {
   renderFamilyPanel();
 }
 
-function getRelationshipSummary(residents) {
+function getRelationshipLines(residents) {
   const alive = residents.filter((r) => !r.isGrave);
-  if (alive.length < 2) return alive.length === 1 ? `${alive[0].name} solo` : "No active residents";
-  const scores = [];
+  if (alive.length < 2) {
+    return [alive.length === 1 ? `${alive[0].name} solo` : "No active residents"];
+  }
+  const lines = [];
   for (let i = 0; i < alive.length; i++) {
     for (let j = i + 1; j < alive.length; j++) {
       const a = alive[i];
       const b = alive[j];
       const val = getAffinity(a.id, b.id);
       const label = val >= 55 ? "Friends" : val <= 0 ? "Tiff" : "Neutral";
-      scores.push(`${a.name} & ${b.name}: ${label} (${val})`);
+      lines.push(`${a.name} & ${b.name}: ${label} (${val})`);
     }
   }
-  return scores.join(" • ");
+  return lines;
 }
 
 function getDailyGiftAllowance() {
@@ -738,12 +740,8 @@ function getGraveTooltipText(grave) {
 }
 
 function getResidentTooltipText(r) {
-  if (petModeActive) {
-    return `${getDisplayEmoji(r)} ${r.name} • ${r.sex} • ${r.bornQuarter || game.quarter}`;
-  }
   const stageMeta = getStageMeta(r.stage ?? 3);
-  const cleanPct = Math.max(0, Math.round(100 - (r.dirt || 0)));
-  return `${getDisplayEmoji(r)} ${r.name} (${stageMeta.label})\n🍖 ${Math.round(r.hunger)}% • 💧 ${Math.round(r.water)}%\n⚽ ${Math.round(r.play)}% • ♥ ${Math.round(r.affection)}% • 🧼 ${cleanPct}%`;
+  return `${r.name} • ${stageMeta.label} • ${r.bornQuarter || game.quarter}`;
 }
 
 function updatePetButtonLabel() {
@@ -1372,26 +1370,34 @@ function drawRoom() {
 
 let slideIdx = 0;
 
-function getSlides() {
+function getSlideHtmlList() {
   const { avg } = getDailyStats();
   const residents = getCurrentResidents();
   const graves = residents.filter((r) => r.isGrave).length;
   const maxStrikes = Math.max(0, ...residents.map((r) => Math.round((r.strikes || 0) * 100) / 100));
   const prop = PET_CONFIG.seasonalProps[game.quarter] || PET_CONFIG.seasonalProps.Q1;
+  const relHtml = getRelationshipLines(residents)
+    .map((line) => `<div>💬 ${line}</div>`)
+    .join("");
+
   return [
-    `✨ ${game.quarter} (${prop.season} ${prop.emoji}) XP: ${game.quarterXp}`,
-    graves > 0
-      ? `⚠️ Max Strikes: ${maxStrikes}/3.0 • 🪦 ${graves} Grave(s)`
-      : `⚠️ Max Strikes: ${maxStrikes} / 3.0`,
-    `💬 ${getRelationshipSummary(residents)}`,
-    avg !== null
-      ? `☀️ Quarter Dailies: ${avg}% avg`
-      : `☀️ Quarter Dailies: Not logged yet`,
+    `<div>✨ ${game.quarter} (${prop.season} ${prop.emoji}) XP: ${game.quarterXp}</div>`,
+    `<div>${
+      graves > 0
+        ? `⚠️ Max Strikes: ${maxStrikes}/3.0 • 🪦 ${graves} Grave(s)`
+        : `⚠️ Max Strikes: ${maxStrikes} / 3.0`
+    }</div>`,
+    `<div>${relHtml}</div>`,
+    `<div>${
+      avg !== null
+        ? `☀️ Quarter Dailies: ${avg}% avg`
+        : `☀️ Quarter Dailies: Not logged yet`
+    }</div>`,
   ];
 }
 
 function renderCarousel() {
-  const slides = getSlides();
+  const slideHtmlList = getSlideHtmlList();
   const unlocked = isUnlocked();
   const residents = getCurrentResidents();
   const worldSelect = byId("world-select");
@@ -1426,7 +1432,7 @@ function renderCarousel() {
 
   const track = byId("carousel-track");
   if (!track) return;
-  const displaySlides = unlocked ? slides : ["⏳ Activates after Dec 31, 2026"];
+  const displaySlides = unlocked ? slideHtmlList : ["<div>⏳ Activates after Dec 31, 2026</div>"];
   slideIdx = slideIdx % displaySlides.length;
   track.innerHTML = displaySlides.map((s) => `<div class="slide">${s}</div>`).join("");
   track.style.transform = `translateX(-${slideIdx * 100}%)`;

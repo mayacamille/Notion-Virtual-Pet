@@ -269,12 +269,12 @@ button.primary {
 
 .slide {
   min-width: 100%;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
+  line-height: 1.38;
   text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .sub-row {
