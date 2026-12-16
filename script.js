@@ -31,12 +31,12 @@ function makeResident(item, x, y, quarter) {
   };
 }
 
-function createInitialState() {
+function createInitialState(year = 2027) {
   return {
-    year: 2027,
+    year,
     quarter: "Q1",
     world: "domestic",
-    worldByQuarter: {},
+    worldByYear: {}, // e.g. { "2027": "aquarium" } — null/missing triggers start-of-year pop-up
     adoptedByWorldAndQuarter: {},
     quarterXp: 0,
     carePenaltyTotal: 0,
@@ -59,13 +59,12 @@ let game = JSON.parse(localStorage.getItem(PET_CONFIG.storageKey) || "null") || 
 if (!game.residentsByWorld) {
   game.residentsByWorld = { domestic: [], aquarium: [], village: [], fantasy: [] };
 }
-if (!game.worldByQuarter) game.worldByQuarter = {};
+if (!game.worldByYear) game.worldByYear = {};
 if (!game.adoptedByWorldAndQuarter) game.adoptedByWorldAndQuarter = {};
 if (!game.relationships) game.relationships = {};
 
 function getCurrentResidents() {
-  const list = game.residentsByWorld[game.world];
-  if (!Array.isArray(list)) {
+  if (!Array.isArray(game.residentsByWorld[game.world])) {
     game.residentsByWorld[game.world] = [];
   }
   return game.residentsByWorld[game.world];
@@ -82,8 +81,47 @@ function isUnlocked() {
 
 function isFreeWorldSwitch() {
   const freeSwitch = document.getElementById("free-world-switch");
-  return freeSwitch ? Boolean(freeSwitch.checked) : true;
+  return freeSwitch ? Boolean(freeSwitch.checked) : false;
 }
+
+function needsYearWorldChoice() {
+  return !game.worldByYear[String(game.year)];
+}
+
+function renderYearWorldModal() {
+  const modal = document.getElementById("year-world-modal");
+  const title = document.getElementById("year-modal-title");
+  const choicesEl = document.getElementById("year-world-choices");
+
+  if (!needsYearWorldChoice()) {
+    modal.classList.remove("open");
+    return;
+  }
+
+  title.textContent = `Welcome to ${game.year} — Choose Your World`;
+  choicesEl.innerHTML = Object.entries(PET_CONFIG.worlds)
+    .map(
+      ([key, cfg]) => `
+      <button type="button" class="world-choice-btn" onclick="selectYearWorld('${key}')">
+        <span>${cfg.icon}</span>
+        <strong>${cfg.label}</strong>
+      </button>`
+    )
+    .join("");
+  modal.classList.add("open");
+}
+
+window.selectYearWorld = function (worldKey) {
+  if (!PET_CONFIG.worlds[worldKey]) return;
+  game.world = worldKey;
+  game.worldByYear[String(game.year)] = worldKey;
+  saveGame();
+  renderYearWorldModal();
+  renderCarousel();
+  renderAdoptPanel();
+  // Automatically open the Adopt panel so you can pick your first resident right away
+  document.getElementById("adopt-panel").classList.add("open");
+};
 
 function dailyXpFromPercent(pct) {
   if (pct === 100) return 3;
@@ -273,6 +311,7 @@ function findResidentAt(pos) {
 }
 
 function onPointerDown(evt) {
+  if (needsYearWorldChoice()) return;
   const pos = getCanvasPos(evt);
   const residents = getCurrentResidents();
 
@@ -347,6 +386,8 @@ canvas.addEventListener("pointerleave", () => {
 window.addEventListener("pointerup", onPointerUp);
 
 function stepSimulation() {
+  if (needsYearWorldChoice()) return;
+
   if (game.ballOut && !ball.dragged) {
     ball.vy += 0.35;
     ball.x += ball.vx;
@@ -481,7 +522,7 @@ function drawRoom() {
   if (residents.length === 0) {
     ctx.font = "12px sans-serif";
     ctx.fillStyle = "#5c524b";
-    ctx.fillText(`No ${wCfg.label} residents yet — click + Adopt to pick one`, canvas.width / 2, 100);
+    ctx.fillText(`Empty ${wCfg.label} room — click + Adopt to pick your first resident`, canvas.width / 2, 100);
     return;
   }
 
@@ -534,10 +575,11 @@ function renderCarousel() {
   const unlocked = isUnlocked();
   const residents = getCurrentResidents();
   const worldSelect = document.getElementById("world-select");
+  const lockedYearWorld = game.worldByYear[String(game.year)];
 
   document.getElementById("quarter-pill").textContent = `${game.year} • ${game.quarter}`;
   worldSelect.value = game.world;
-  worldSelect.disabled = !isFreeWorldSwitch() && Boolean(game.worldByQuarter[game.quarter] && game.worldByQuarter[game.quarter] !== game.world);
+  worldSelect.disabled = !isFreeWorldSwitch() && Boolean(lockedYearWorld);
 
   document.getElementById("xp-readout").textContent = unlocked
     ? `${game.quarterXp} Qtr XP`
@@ -545,7 +587,7 @@ function renderCarousel() {
   document.getElementById("pets-count").textContent =
     `Residents: ${residents.length} / ${PET_CONFIG.maxResidentsPerYear}`;
   document.getElementById("lock-status").textContent = unlocked
-    ? (isFreeWorldSwitch() ? "World switch: Unlocked" : `Locked to ${game.quarter}`)
+    ? (isFreeWorldSwitch() ? "World switch: Unlocked (Test)" : `Locked to ${game.year} world`)
     : "Unlocks after Dec 31, 2026";
   document.getElementById("ball-toggle-btn").textContent = game.ballOut ? "⚽ Ball: Out" : "📦 Ball: Away";
 
@@ -563,7 +605,7 @@ function renderAdoptPanel() {
   const container = document.getElementById("adopt-choices");
   const villageBox = document.getElementById("village-quarter-box");
   const atCap = residents.length >= PET_CONFIG.maxResidentsPerYear;
-  const qtrKey = `${game.world}|${game.quarter}`;
+  const qtrKey = `${game.year}|${game.world}|${game.quarter}`;
   const alreadyAdoptedThisQtr = Boolean(game.adoptedByWorldAndQuarter[qtrKey]);
 
   document.getElementById("adopt-panel-title").textContent =
@@ -603,17 +645,15 @@ function renderAdoptPanel() {
 }
 
 window.adoptResident = function (rosterIndex) {
+  if (needsYearWorldChoice()) return;
   const residents = getCurrentResidents();
-  const qtrKey = `${game.world}|${game.quarter}`;
+  const qtrKey = `${game.year}|${game.world}|${game.quarter}`;
   if (residents.length >= PET_CONFIG.maxResidentsPerYear || game.adoptedByWorldAndQuarter[qtrKey]) return;
 
   const wCfg = PET_CONFIG.worlds[game.world] || PET_CONFIG.worlds.domestic;
   const chosen = wCfg.roster[rosterIndex] || wCfg.roster[0];
   residents.push(makeResident(chosen, 65 + residents.length * 52, 152, game.quarter));
   game.adoptedByWorldAndQuarter[qtrKey] = true;
-  if (!isFreeWorldSwitch()) {
-    game.worldByQuarter[game.quarter] = game.world;
-  }
 
   saveGame();
   renderAdoptPanel();
@@ -669,14 +709,12 @@ document.getElementById("close-grave-btn").addEventListener("click", closeGraveP
 
 document.getElementById("world-select").addEventListener("change", (e) => {
   const nextWorld = e.target.value;
-  if (!isFreeWorldSwitch() && game.worldByQuarter[game.quarter] && game.worldByQuarter[game.quarter] !== nextWorld) {
-    e.target.value = game.world;
+  const lockedWorld = game.worldByYear[String(game.year)];
+  if (!isFreeWorldSwitch() && lockedWorld && lockedWorld !== nextWorld) {
+    e.target.value = lockedWorld;
     return;
   }
   game.world = nextWorld;
-  if (!isFreeWorldSwitch()) {
-    game.worldByQuarter[game.quarter] = nextWorld;
-  }
   closeGravePanel();
   saveGame();
   renderAdoptPanel();
@@ -713,6 +751,7 @@ document.getElementById("ball-toggle-btn").addEventListener("click", () => {
 });
 
 document.getElementById("adopt-toggle-btn").addEventListener("click", () => {
+  if (needsYearWorldChoice()) return;
   closeGravePanel();
   document.getElementById("test-panel").classList.remove("open");
   renderAdoptPanel();
@@ -742,11 +781,26 @@ document.getElementById("care-check-btn").addEventListener("click", () => {
   applyCareCheck();
 });
 
+document.getElementById("next-year-btn").addEventListener("click", () => {
+  closeGravePanel();
+  document.getElementById("adopt-panel").classList.remove("open");
+  game.year += 1;
+  game.quarter = "Q1";
+  game.quarterXp = 0;
+  game.carePenaltyTotal = 0;
+  game.weeks = [];
+  game.dailyLog = {};
+  saveGame();
+  renderYearWorldModal();
+  renderCarousel();
+});
+
 document.getElementById("free-world-switch").addEventListener("change", () => {
-  if (!isFreeWorldSwitch()) {
-    game.worldByQuarter[game.quarter] = game.world;
+  if (!isFreeWorldSwitch() && game.worldByYear[String(game.year)]) {
+    game.world = game.worldByYear[String(game.year)];
   }
   saveGame();
+  renderAdoptPanel();
   renderCarousel();
 });
 
@@ -754,8 +808,10 @@ document.getElementById("override-date-lock").addEventListener("change", renderC
 
 document.getElementById("reset-save-btn").addEventListener("click", () => {
   closeGravePanel();
-  game = createInitialState();
+  document.getElementById("adopt-panel").classList.remove("open");
+  game = createInitialState(2027);
   saveGame();
+  renderYearWorldModal();
   renderAdoptPanel();
   renderCarousel();
 });
@@ -779,5 +835,6 @@ setInterval(() => {
   drawRoom();
 }, 30);
 
+renderYearWorldModal();
 renderCarousel();
 renderAdoptPanel();

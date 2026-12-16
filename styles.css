@@ -85,6 +85,52 @@ canvas:active {
   cursor: grabbing;
 }
 
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(44, 38, 35, 0.58);
+  border-radius: 12px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  z-index: 10;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  width: 100%;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.modal-card h4 {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+}
+
+.world-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.world-choice-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 8px;
+  font-size: 12px;
+  background: var(--bg);
+}
+
 .grave-tooltip {
   position: absolute;
   pointer-events: none;

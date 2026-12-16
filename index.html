@@ -22,6 +22,15 @@
     <div class="room-wrap">
       <canvas id="room" width="366" height="195"></canvas>
       <div class="grave-tooltip" id="grave-tooltip" role="tooltip"></div>
+
+      <!-- Start-of-Year World Selection Pop-up -->
+      <div class="modal-backdrop" id="year-world-modal">
+        <div class="modal-card">
+          <h4 id="year-modal-title">Welcome to 2027 — Choose Your World</h4>
+          <p class="panel-note">Pick one world for the year. Once chosen, you will adopt your first resident into an empty room.</p>
+          <div class="world-choice-grid" id="year-world-choices"></div>
+        </div>
+      </div>
     </div>
 
     <div class="action-bar">
@@ -103,9 +112,12 @@
           <button type="button" id="care-check-btn" style="width:100%;">
             Check Care Needs Now (-0.1 XP per neglected need)
           </button>
+          <button type="button" id="next-year-btn" style="margin-top:6px; width:100%;">
+            Simulate Start of Next Year (2028 World Pop-up)
+          </button>
           <label class="inline-check">
-            <input type="checkbox" id="free-world-switch" checked />
-            Allow switching worlds anytime while testing (uncheck for per-quarter lock)
+            <input type="checkbox" id="free-world-switch" />
+            Allow switching worlds anytime while testing (unchecked = locked to chosen year world)
           </label>
           <label class="inline-check">
             <input type="checkbox" id="override-date-lock" checked />

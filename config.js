@@ -1,6 +1,6 @@
 const PET_CONFIG = {
   activeAfter: new Date("2026-12-31T23:59:59"),
-  storageKey: "pet_12wk_worlds_v4",
+  storageKey: "pet_12wk_worlds_v5",
   maxResidentsPerYear: 4,
   carePenaltyPerNeed: 0.1,
   lowCareThreshold: 35,
@@ -29,6 +29,7 @@ const PET_CONFIG = {
   worlds: {
     domestic: {
       label: "Domestic",
+      icon: "🐾",
       skyTop: "#fbf6ee",
       floorTop: "#e2d2bc",
       floorBottom: "#d8c4a8",
@@ -43,6 +44,7 @@ const PET_CONFIG = {
     },
     aquarium: {
       label: "Aquarium",
+      icon: "🐠",
       skyTop: "#dff2f8",
       floorTop: "#b8dce8",
       floorBottom: "#9bc7d6",
@@ -57,6 +59,7 @@ const PET_CONFIG = {
     },
     village: {
       label: "Village",
+      icon: "🏡",
       skyTop: "#f4f6ea",
       floorTop: "#c8d6a8",
       floorBottom: "#b3c48e",
@@ -71,6 +74,7 @@ const PET_CONFIG = {
     },
     fantasy: {
       label: "Fantasy",
+      icon: "✨",
       skyTop: "#efe9fa",
       floorTop: "#cfc3e6",
       floorBottom: "#baa9db",
