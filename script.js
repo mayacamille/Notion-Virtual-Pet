@@ -32,16 +32,30 @@ function getDisplayEmoji(r) {
   return r.emoji;
 }
 
+function isDependentBabyHuman(r) {
+  return !r.isGrave && r.speciesId === "human" && (r.stage ?? 3) === 0;
+}
+
 function getAverageNeed(r) {
   return (r.hunger + r.water + r.play + r.affection) / 4;
 }
 
-function makeResident(item, x, y, year, quarter, parentIds = []) {
+function formatNumberedName(list, baseName, sex, isBaby = false) {
+  const prefix = isBaby ? "Baby" : baseName;
+  const count = (list || []).filter((item) =>
+    isBaby ? item.speciesId === "human" && (item.stage ?? 3) === 0 : item.baseName === baseName
+  ).length + 1;
+  return `${prefix} #${count} (${sex})`;
+}
+
+function makeResident(item, x, y, year, quarter, parentIds = [], customName = null) {
   const initialStage = typeof item.stage === "number" ? item.stage : 3;
+  const startVal = PET_CONFIG.startingNeedValue ?? 85;
   return {
     id: `${item.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     speciesId: item.speciesId || item.id,
-    name: item.name,
+    baseName: item.baseName || item.name || "Resident",
+    name: customName || item.name || `${item.baseName || "Resident"} (${item.sex || "F"})`,
     emoji: item.emoji,
     babyEmoji: item.babyEmoji || item.emoji,
     stageEmojis: item.stageEmojis || null,
@@ -57,10 +71,11 @@ function makeResident(item, x, y, year, quarter, parentIds = []) {
     vx: 1.1,
     vy: 0,
     targetX: 180,
-    hunger: 75,
-    water: 75,
-    play: 75,
-    affection: 75,
+    hunger: startVal,
+    water: startVal,
+    play: startVal,
+    affection: startVal,
+    dirt: 0,
     strikes: 0,
     isGrave: false,
     actionTimer: 0,
@@ -85,6 +100,12 @@ function createInitialState(year = 2027) {
     foodLevel: 80,
     waterLevel: 80,
     ballOut: true,
+    poopsByWorld: {
+      domestic: [],
+      aquarium: [],
+      village: [],
+      fantasy: [],
+    },
     residentsByWorld: {
       domestic: [],
       aquarium: [],
@@ -99,6 +120,9 @@ let game = JSON.parse(localStorage.getItem(PET_CONFIG.storageKey) || "null") || 
 if (!game.residentsByWorld) {
   game.residentsByWorld = { domestic: [], aquarium: [], village: [], fantasy: [] };
 }
+if (!game.poopsByWorld) {
+  game.poopsByWorld = { domestic: [], aquarium: [], village: [], fantasy: [] };
+}
 if (!game.worldByYear) game.worldByYear = {};
 if (!game.adoptedByYearWorldQuarter) game.adoptedByYearWorldQuarter = {};
 if (!game.giftUsageByDate) game.giftUsageByDate = {};
@@ -109,6 +133,13 @@ function getCurrentResidents() {
     game.residentsByWorld[game.world] = [];
   }
   return game.residentsByWorld[game.world];
+}
+
+function getCurrentPoops() {
+  if (!Array.isArray(game.poopsByWorld[game.world])) {
+    game.poopsByWorld[game.world] = [];
+  }
+  return game.poopsByWorld[game.world];
 }
 
 function saveGame() {
@@ -164,7 +195,7 @@ function adjustAffinity(aId, bId, delta) {
 }
 
 function findOppositeSexSameSpeciesPair(residents) {
-  const alive = residents.filter((r) => !r.isGrave);
+  const alive = residents.filter((r) => !r.isGrave && (r.stage ?? 3) >= 1);
   for (let i = 0; i < alive.length; i++) {
     for (let j = i + 1; j < alive.length; j++) {
       const a = alive[i];
@@ -200,19 +231,31 @@ function shouldAutoBabyForPair(pair, list) {
 
 function createBabyInList(list, parentA, parentB, year, quarter) {
   if (!list || list.length >= PET_CONFIG.maxResidentsPerYear || !parentA || !parentB) return false;
+  const sex = Math.random() > 0.5 ? "F" : "M";
+  const babyName = formatNumberedName(list, parentA.baseName || parentA.name, sex, true);
   const babyTemplate = {
     id: `${parentA.speciesId}-baby`,
     speciesId: parentA.speciesId,
-    name: `${parentA.name.split(" ")[0]} Jr.`,
+    baseName: parentA.baseName || parentA.name,
+    name: babyName,
     emoji: parentA.emoji,
     babyEmoji: parentA.babyEmoji || parentA.emoji,
     stageEmojis: parentA.stageEmojis || null,
-    sex: Math.random() > 0.5 ? "F" : "M",
+    sex,
     stage: 0,
   };
-  list.push(
-    makeResident(babyTemplate, 85 + list.length * 42, 152, year, quarter, [parentA.id, parentB.id])
+  const created = makeResident(
+    babyTemplate,
+    Math.min(310, parentA.x + 22),
+    152,
+    year,
+    quarter,
+    [parentA.id, parentB.id],
+    babyName
   );
+  list.push(created);
+  inspectedResidentId = created.id;
+  setBubble(created, "👶🍼", 65);
   return true;
 }
 
@@ -358,7 +401,7 @@ function applyWeeklyResult(weekNumber, completedGoals) {
 
 function getRelationshipSummary(residents) {
   const alive = residents.filter((r) => !r.isGrave);
-  if (alive.length < 2) return alive.length === 1 ? `${alive[0].name.split(" ")[0]} solo` : "No active residents";
+  if (alive.length < 2) return alive.length === 1 ? `${alive[0].name} solo` : "No active residents";
   const scores = [];
   for (let i = 0; i < alive.length; i++) {
     for (let j = i + 1; j < alive.length; j++) {
@@ -366,7 +409,7 @@ function getRelationshipSummary(residents) {
       const b = alive[j];
       const val = getAffinity(a.id, b.id);
       const label = val >= 55 ? "Friends" : val <= 0 ? "Tiff" : "Neutral";
-      scores.push(`${a.name.split(" ")[0]} & ${b.name.split(" ")[0]}: ${label} (${val})`);
+      scores.push(`${a.name} & ${b.name}: ${label} (${val})`);
     }
   }
   return scores.join(" • ");
@@ -416,7 +459,9 @@ function pushNiceInteraction() {
 
   const wCfg = PET_CONFIG.worlds[game.world] || PET_CONFIG.worlds.domestic;
   const gifts = wCfg.forageGifts || ["🎁", "🍖"];
-  const giver = residents.find((r) => r.id === inspectedResidentId) || residents[0];
+  const giver = residents.find((r) => r.id === inspectedResidentId && !isDependentBabyHuman(r)) ||
+    residents.find((r) => !isDependentBabyHuman(r)) ||
+    residents[0];
   const receiver = residents.find((r) => r.id !== giver.id) || giver;
   const token = gifts[Math.floor(Math.random() * gifts.length)];
 
@@ -432,7 +477,7 @@ function pushNiceInteraction() {
   if (receiver.id !== giver.id) {
     adjustAffinity(giver.id, receiver.id, 12);
     setBubble(giver, `${token}→${receiver.name.split(" ")[0]}`, 60);
-    setBubble(receiver, `${token}♥`, 60);
+    setBubble(receiver, isDependentBabyHuman(receiver) ? `${token}👶♥` : `${token}♥`, 60);
   } else {
     setBubble(giver, `${token}✨`, 60);
   }
@@ -458,8 +503,12 @@ function getGraveTooltipText(grave) {
 }
 
 function getResidentTooltipText(r) {
+  if (petModeActive) {
+    return `${getDisplayEmoji(r)} ${r.name} • 🖐️ Petting`;
+  }
   const stageMeta = getStageMeta(r.stage ?? 3);
-  return `${getDisplayEmoji(r)} ${r.name} (${stageMeta.label})\n🍖 ${Math.round(r.hunger)}% • 💧 ${Math.round(r.water)}%\n⚽ ${Math.round(r.play)}% • ♥ ${Math.round(r.affection)}%`;
+  const dirtPct = Math.round(r.dirt || 0);
+  return `${getDisplayEmoji(r)} ${r.name} (${stageMeta.label})\n🍖 ${Math.round(r.hunger)}% • 💧 ${Math.round(r.water)}%\n⚽ ${Math.round(r.play)}% • ♥ ${Math.round(r.affection)}% • 🧼 ${100 - dirtPct}%`;
 }
 
 function updatePetButtonLabel() {
@@ -469,22 +518,52 @@ function updatePetButtonLabel() {
   btn.classList.toggle("primary", petModeActive);
 }
 
+function getSelectedOrFirstResident() {
+  const residents = getCurrentResidents().filter((r) => !r.isGrave);
+  return residents.find((r) => r.id === inspectedResidentId) || residents[0] || null;
+}
+
+function syncRenameInput(target) {
+  const input = byId("rename-input");
+  const btn = byId("rename-save-btn");
+  if (!input || !btn) return;
+  if (!target) {
+    input.value = "";
+    input.disabled = true;
+    btn.disabled = true;
+    return;
+  }
+  input.disabled = false;
+  btn.disabled = false;
+  if (document.activeElement !== input) {
+    input.value = target.name;
+  }
+}
+
 function renderNeedsStrip(hoverResident = null) {
   const strip = byId("needs-strip");
   if (!strip) return;
   const residents = getCurrentResidents().filter((r) => !r.isGrave);
-  const target =
-    hoverResident ||
-    residents.find((r) => r.id === inspectedResidentId) ||
-    residents[0];
+  const target = hoverResident || getSelectedOrFirstResident();
 
   if (!target) {
-    strip.textContent = "Hover or click a living resident to see Hunger, Water, Play & Affection";
+    strip.textContent = "Hover or click a living resident to see needs";
+    syncRenameInput(null);
     return;
   }
 
-  const stageMeta = getStageMeta(target.stage ?? 3);
-  strip.textContent = `${getDisplayEmoji(target)} ${target.name} (${stageMeta.label}): 🍖 ${Math.round(target.hunger)}% • 💧 ${Math.round(target.water)}% • ⚽ ${Math.round(target.play)}% • ♥ ${Math.round(target.affection)}% • ⚠️ ${target.strikes}/3`;
+  if (petModeActive && hoverResident) {
+    strip.textContent = `${getDisplayEmoji(target)} ${target.name} (${target.sex}) • Pet mode active`;
+  } else {
+    const stageMeta = getStageMeta(target.stage ?? 3);
+    const roleTag = isDependentBabyHuman(target) ? " • Dependent Baby" : "";
+    const cleanPct = Math.max(0, Math.round(100 - (target.dirt || 0)));
+    strip.textContent = `${getDisplayEmoji(target)} ${target.name} (${stageMeta.label}${roleTag}): 🍖 ${Math.round(target.hunger)}% • 💧 ${Math.round(target.water)}% • ⚽ ${Math.round(target.play)}% • ♥ ${Math.round(target.affection)}% • 🧼 ${cleanPct}% • ⚠️ ${target.strikes}/3`;
+  }
+
+  if (!hoverResident || residents.some((r) => r.id === inspectedResidentId)) {
+    syncRenameInput(getSelectedOrFirstResident());
+  }
 }
 
 function openGravePanel(grave) {
@@ -577,6 +656,83 @@ function petResident(r) {
   setBubble(r, "♥");
 }
 
+function triggerBallBounce(boosterResident = null) {
+  if (!game.ballOut) return;
+  ball.vx = (Math.random() > 0.5 ? 1 : -1) * 3.8;
+  ball.vy = -4.5;
+  if (boosterResident && !boosterResident.isGrave && !isDependentBabyHuman(boosterResident)) {
+    boosterResident.play = Math.min(100, boosterResident.play + 20);
+    setBubble(boosterResident, "🎾");
+  }
+}
+
+function spawnPoopFor(r) {
+  const poops = getCurrentPoops();
+  if (poops.length >= 6) return;
+  poops.push({
+    id: `poop-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    x: Math.max(28, Math.min(338, r.x + (Math.random() > 0.5 ? 12 : -12))),
+    y: 166,
+  });
+}
+
+function washResidentsAndCleanRoom() {
+  const poops = getCurrentPoops();
+  poops.length = 0;
+
+  const alive = getCurrentResidents().filter((r) => !r.isGrave);
+  alive.forEach((r) => {
+    r.dirt = 0;
+    r.affection = Math.min(100, r.affection + 5);
+    setBubble(r, "🧼✨", 50);
+  });
+  saveGame();
+  renderNeedsStrip();
+}
+
+function handleDroppedResidentInteractions(r) {
+  if (!r || r.isGrave) return;
+
+  if (!isDependentBabyHuman(r)) {
+    if (Math.hypot(r.x - foodBowl.x, r.y - foodBowl.y) <= 34 && game.foodLevel > 0) {
+      r.hunger = Math.min(100, r.hunger + 35);
+      game.foodLevel = Math.max(0, game.foodLevel - 20);
+      r.actionTimer = 45;
+      setBubble(r, "😋");
+    } else if (Math.hypot(r.x - waterBowl.x, r.y - waterBowl.y) <= 34 && game.waterLevel > 0) {
+      r.water = Math.min(100, r.water + 35);
+      game.waterLevel = Math.max(0, game.waterLevel - 20);
+      r.actionTimer = 45;
+      setBubble(r, "💧");
+    } else if (game.ballOut && Math.hypot(r.x - ball.x, r.y - ball.y) <= 34) {
+      triggerBallBounce(r);
+    }
+  }
+
+  const others = getCurrentResidents().filter((other) => other.id !== r.id && !other.isGrave);
+  for (const other of others) {
+    if (Math.hypot(r.x - other.x, r.y - other.y) <= 38) {
+      if (isDependentBabyHuman(r)) {
+        r.affection = Math.min(100, r.affection + 15);
+        other.affection = Math.min(100, other.affection + 10);
+        setBubble(r, "👶🍼");
+        setBubble(other, "🤗♥");
+      } else if (isDependentBabyHuman(other)) {
+        other.hunger = Math.min(100, other.hunger + 20);
+        other.affection = Math.min(100, other.affection + 15);
+        setBubble(r, "🍼🤗");
+        setBubble(other, "👶😋");
+      } else {
+        const moodBoost = r.hunger > 40 && r.affection > 40 ? 8 : -4;
+        adjustAffinity(r.id, other.id, moodBoost);
+        setBubble(r, moodBoost > 0 ? "💬♥" : "💢");
+        setBubble(other, moodBoost > 0 ? "💬♥" : "😒");
+      }
+      break;
+    }
+  }
+}
+
 function getCanvasPos(evt) {
   const rect = canvas.getBoundingClientRect();
   const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
@@ -587,15 +743,19 @@ function getCanvasPos(evt) {
   };
 }
 
-function findResidentAt(pos) {
+function findSingleClosestResidentAt(pos) {
   const residents = getCurrentResidents();
+  let best = null;
+  let bestDist = 24;
   for (let i = residents.length - 1; i >= 0; i--) {
     const r = residents[i];
-    if (Math.hypot(pos.x - r.x, pos.y - (r.y - 10)) <= 24) {
-      return r;
+    const d = Math.hypot(pos.x - r.x, pos.y - (r.y - 10));
+    if (d <= bestDist) {
+      bestDist = d;
+      best = r;
     }
   }
-  return null;
+  return best;
 }
 
 function onPointerDown(evt) {
@@ -608,14 +768,17 @@ function onPointerDown(evt) {
     return;
   }
 
-  if (game.ballOut && Math.hypot(pos.x - ball.x, pos.y - ball.y) <= ball.radius + 8) {
+  if (game.ballOut && Math.hypot(pos.x - ball.x, pos.y - ball.y) <= ball.radius + 9) {
     ball.dragged = true;
     ball.vx = 0;
     ball.vy = 0;
+    const active = residents.find((r) => !r.isGrave && !isDependentBabyHuman(r)) || null;
+    triggerBallBounce(active);
+    if (active) renderNeedsStrip(active);
     return;
   }
 
-  const hit = findResidentAt(pos);
+  const hit = findSingleClosestResidentAt(pos);
   if (hit) {
     if (hit.isGrave) {
       openGravePanel(hit);
@@ -635,7 +798,7 @@ function onPointerDown(evt) {
 function onPointerMove(evt) {
   if (!canvas) return;
   const pos = getCanvasPos(evt);
-  const hovered = findResidentAt(pos);
+  const hovered = findSingleClosestResidentAt(pos);
 
   if (hovered && !hovered.isGrave) {
     renderNeedsStrip(hovered);
@@ -664,7 +827,7 @@ function onPointerMove(evt) {
   } else if (draggedResident) {
     draggedResident.x = Math.max(22, Math.min(canvas.width - 22, pos.x));
     draggedResident.y = Math.max(30, Math.min(165, pos.y));
-    if (petModeActive && Math.random() < 0.12) {
+    if (petModeActive && Math.random() < 0.14) {
       petResident(draggedResident);
       renderNeedsStrip(draggedResident);
     }
@@ -674,12 +837,16 @@ function onPointerMove(evt) {
 function onPointerUp() {
   if (ball.dragged) {
     ball.dragged = false;
-    ball.vx = (Math.random() > 0.5 ? 1 : -1) * 3.5;
-    ball.vy = -4;
+    triggerBallBounce(null);
   }
   if (draggedResident) {
-    draggedResident.vy = -2.0;
+    const dropped = draggedResident;
+    dropped.vy = -2.0;
     draggedResident = null;
+    handleDroppedResidentInteractions(dropped);
+    renderNeedsStrip(dropped);
+    renderCarousel();
+    saveGame();
   }
 }
 
@@ -712,6 +879,8 @@ function stepSimulation() {
   }
 
   const residents = getCurrentResidents();
+  const caregivers = residents.filter((item) => !item.isGrave && !isDependentBabyHuman(item));
+
   for (let i = 0; i < residents.length; i++) {
     const r = residents[i];
     if (r.isGrave) continue;
@@ -733,10 +902,42 @@ function stepSimulation() {
       }
     }
 
-    r.hunger = Math.max(0, r.hunger - 0.01);
-    r.water = Math.max(0, r.water - 0.01);
-    r.play = Math.max(0, r.play - 0.008);
-    r.affection = Math.max(0, r.affection - 0.007);
+    r.hunger = Math.max(0, r.hunger - 0.0012);
+    r.water = Math.max(0, r.water - 0.0012);
+    r.play = Math.max(0, r.play - 0.001);
+    r.affection = Math.max(0, r.affection - 0.001);
+    r.dirt = Math.min(100, (r.dirt || 0) + 0.001);
+
+    if (Math.random() < 0.0005 && !isDependentBabyHuman(r)) {
+      spawnPoopFor(r);
+      setBubble(r, PET_CONFIG.poopIcon, 40);
+    }
+
+    if (isDependentBabyHuman(r)) {
+      const guardian =
+        caregivers.find((c) => (r.parentIds || []).includes(c.id)) || caregivers[0];
+      if (guardian) {
+        r.targetX = Math.max(26, Math.min(canvas.width - 26, guardian.x + 18));
+        const dx = r.targetX - r.x;
+        if (Math.abs(dx) > 5) {
+          r.vx = Math.sign(dx) * 0.65;
+          r.x += r.vx;
+        }
+        if (game.foodLevel > 0 && r.hunger < 65 && Math.random() < 0.01) {
+          r.hunger = Math.min(100, r.hunger + 25);
+          r.water = Math.min(100, r.water + 20);
+          r.affection = Math.min(100, r.affection + 15);
+          game.foodLevel = Math.max(0, game.foodLevel - 10);
+          setBubble(r, "🍼😋");
+          setBubble(guardian, "🤱♥");
+        } else if (!r.bubbleText && Math.random() < 0.004) {
+          setBubble(r, r.hunger < 45 ? "🍼?" : "😴✨", 45);
+        }
+      } else if (!r.bubbleText && Math.random() < 0.004) {
+        setBubble(r, "👶💤", 45);
+      }
+      continue;
+    }
 
     if (Math.random() < 0.004) {
       for (let j = i + 1; j < residents.length; j++) {
@@ -819,6 +1020,14 @@ function drawRoom() {
   ctx.fillRect(waterBowl.x - 14, waterBowl.y + 6, 28, 4);
   ctx.fillStyle = "#4d90c9";
   ctx.fillRect(waterBowl.x - 14, waterBowl.y + 6, (28 * game.waterLevel) / 100, 4);
+
+  const poops = getCurrentPoops();
+  if (poops.length > 0) {
+    ctx.font = "14px sans-serif";
+    poops.forEach((p) => {
+      ctx.fillText(PET_CONFIG.poopIcon, p.x, p.y);
+    });
+  }
 
   if (game.ballOut) {
     ctx.font = "18px sans-serif";
@@ -944,21 +1153,22 @@ function renderAdoptPanel() {
     container.innerHTML = `<div class="full-span" style="text-align:center;">Already adopted in ${game.quarter}. Advance to next quarter to adopt again.</div>`;
   } else {
     container.innerHTML = wCfg.roster
-      .map(
-        (item, idx) => `
+      .map((item, idx) => {
+        const previewName = formatNumberedName(residents, item.baseName, item.sex, false);
+        return `
         <div class="adopt-card">
           <span class="adopt-emoji">${item.emoji}</span>
-          <div><strong>${item.name}</strong></div>
+          <div><strong>${previewName}</strong></div>
           <button type="button" style="margin-top:6px;" onclick="adoptResident(${idx})">Pick</button>
-        </div>`
-      )
+        </div>`;
+      })
       .join("");
   }
 
   const pair = findOppositeSexSameSpeciesPair(residents);
   if (!atCap && pair) {
     const [a, b] = pair;
-    breedingBox.innerHTML = `<button type="button" class="primary" style="width:100%;" onclick="haveBabyFromPair('${a.id}','${b.id}')">🍼 ${a.name.split(" ")[0]} + ${b.name.split(" ")[0]} (Same Species, Opposite Sex) → Have Baby</button>`;
+    breedingBox.innerHTML = `<button type="button" class="primary" style="width:100%;" onclick="haveBabyFromPair('${a.id}','${b.id}')">🍼 ${a.name} + ${b.name} → Have Baby</button>`;
   } else {
     breedingBox.innerHTML = "";
   }
@@ -973,7 +1183,16 @@ window.adoptResident = function (rosterIndex) {
 
   const wCfg = PET_CONFIG.worlds[game.world] || PET_CONFIG.worlds.domestic;
   const chosen = wCfg.roster[rosterIndex] || wCfg.roster[0];
-  const created = makeResident(chosen, 65 + residents.length * 52, 152, game.year, game.quarter, []);
+  const numberedName = formatNumberedName(residents, chosen.baseName, chosen.sex, false);
+  const created = makeResident(
+    { ...chosen, name: numberedName },
+    65 + residents.length * 52,
+    152,
+    game.year,
+    game.quarter,
+    [],
+    numberedName
+  );
   residents.push(created);
   inspectedResidentId = created.id;
   game.adoptedByYearWorldQuarter[qtrKey] = true;
@@ -995,21 +1214,36 @@ window.haveBabyFromPair = function (parentAId, parentBId) {
 
   if (createBabyInList(residents, parentA, parentB, game.year, game.quarter)) {
     saveGame();
+    renderNeedsStrip();
     renderAdoptPanel();
     renderFamilyPanel();
     renderCarousel();
   }
 };
 
+byId("rename-save-btn")?.addEventListener("click", () => {
+  const input = byId("rename-input");
+  const target = getSelectedOrFirstResident();
+  if (!input || !target) return;
+  const nextName = input.value.trim();
+  if (!nextName) return;
+  target.name = nextName;
+  saveGame();
+  renderNeedsStrip(target);
+  renderFamilyPanel();
+  renderCarousel();
+});
+
 byId("revive-grave-btn")?.addEventListener("click", () => {
   if (!selectedGrave || !canActOnGrave(selectedGrave)) return;
   selectedGrave.isGrave = false;
   selectedGrave.passedQuarter = null;
   selectedGrave.strikes = 0;
-  selectedGrave.hunger = 80;
-  selectedGrave.water = 80;
-  selectedGrave.play = 80;
-  selectedGrave.affection = 80;
+  selectedGrave.hunger = PET_CONFIG.startingNeedValue ?? 85;
+  selectedGrave.water = PET_CONFIG.startingNeedValue ?? 85;
+  selectedGrave.play = PET_CONFIG.startingNeedValue ?? 85;
+  selectedGrave.affection = PET_CONFIG.startingNeedValue ?? 85;
+  selectedGrave.dirt = 0;
   selectedGrave.vx = 1.1;
   inspectedResidentId = selectedGrave.id;
   setBubble(selectedGrave, "✨", 60);
@@ -1073,12 +1307,30 @@ byId("gift-btn")?.addEventListener("click", () => {
 
 byId("feed-btn")?.addEventListener("click", () => {
   game.foodLevel = 100;
+  getCurrentResidents().forEach((r) => {
+    if (!r.isGrave) {
+      r.hunger = Math.min(100, r.hunger + 25);
+      setBubble(r, "😋", 45);
+    }
+  });
   saveGame();
+  renderNeedsStrip();
 });
 
 byId("water-btn")?.addEventListener("click", () => {
   game.waterLevel = 100;
+  getCurrentResidents().forEach((r) => {
+    if (!r.isGrave) {
+      r.water = Math.min(100, r.water + 25);
+      setBubble(r, "💧", 45);
+    }
+  });
   saveGame();
+  renderNeedsStrip();
+});
+
+byId("wash-btn")?.addEventListener("click", () => {
+  washResidentsAndCleanRoom();
 });
 
 byId("ball-toggle-btn")?.addEventListener("click", () => {
@@ -1086,8 +1338,9 @@ byId("ball-toggle-btn")?.addEventListener("click", () => {
   if (game.ballOut) {
     ball.x = 220;
     ball.y = 110;
-    ball.vx = 3;
-    ball.vy = -2;
+    const active = getCurrentResidents().find((r) => !r.isGrave && !isDependentBabyHuman(r)) || null;
+    triggerBallBounce(active);
+    if (active) renderNeedsStrip(active);
   }
   saveGame();
   renderCarousel();

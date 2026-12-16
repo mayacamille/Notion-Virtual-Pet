@@ -23,7 +23,6 @@
       <canvas id="room" width="366" height="195"></canvas>
       <div class="grave-tooltip" id="grave-tooltip" role="tooltip"></div>
 
-      <!-- Start-of-Year World Selection Pop-up -->
       <div class="modal-backdrop open" id="year-world-modal">
         <div class="modal-card">
           <h4 id="year-modal-title">Welcome to 2027 — Choose Your World</h4>
@@ -34,18 +33,23 @@
     </div>
 
     <div class="action-bar">
-      <button type="button" id="pet-btn">🖐️ Pet</button>
-      <button type="button" id="gift-btn">🎁 Gather/Gift</button>
+      <button type="button" id="pet-btn">🖐️ Pet: OFF</button>
+      <button type="button" id="gift-btn">🎁 Gift</button>
       <button type="button" id="feed-btn">🍖 Food</button>
       <button type="button" id="water-btn">💧 Water</button>
+      <button type="button" id="wash-btn">🛁 Wash</button>
       <button type="button" id="ball-toggle-btn">⚽ Ball: Out</button>
       <button type="button" id="adopt-toggle-btn">+ Adopt</button>
       <button type="button" id="family-toggle-btn">🌳 Family</button>
       <button type="button" id="test-toggle-btn">🧪 Test</button>
     </div>
 
-    <!-- Compact Needs Strip for Hovered/Selected Resident -->
-    <div class="needs-strip" id="needs-strip">Hover or click a resident to inspect needs</div>
+    <div class="needs-strip" id="needs-strip">Hover or click a living resident to see needs</div>
+
+    <div class="rename-row" id="rename-row">
+      <input type="text" id="rename-input" maxlength="24" placeholder="Custom name for selected resident..." />
+      <button type="button" id="rename-save-btn">Save Name</button>
+    </div>
 
     <div class="carousel">
       <button type="button" id="prev-slide" aria-label="Previous slide">‹</button>
@@ -60,20 +64,17 @@
       <span id="pets-count">Residents: 0 / 4</span>
     </div>
 
-    <!-- Adoption & Same-Species Opposite-Sex Baby Panel -->
     <div class="panel" id="adopt-panel">
       <h4 id="adopt-panel-title">Choose a Resident for This Quarter (Max 4/Year)</h4>
       <div class="adopt-grid" id="adopt-choices"></div>
       <div id="breeding-box" style="margin-top:8px;"></div>
     </div>
 
-    <!-- Family Tree Panel -->
     <div class="panel" id="family-panel">
       <h4 id="family-panel-title">Family Tree & Life Stages</h4>
       <div id="family-tree-list"></div>
     </div>
 
-    <!-- Next-Quarter Grave Action Panel (Revive or Replace/Clear) -->
     <div class="panel" id="grave-panel">
       <h4 id="grave-panel-title">Grave Action</h4>
       <p id="grave-panel-detail" class="panel-note"></p>
@@ -84,7 +85,6 @@
       </div>
     </div>
 
-    <!-- Manual Test Input Box -->
     <div class="panel" id="test-panel">
       <h4>Manual Test Box</h4>
       <div class="test-grid">

@@ -1,6 +1,6 @@
 const PET_CONFIG = {
   activeAfter: new Date("2026-12-31T23:59:59"),
-  storageKey: "pet_12wk_worlds_v8",
+  storageKey: "pet_12wk_worlds_v10",
   legacyKeys: [
     "pet_12wk_worlds_v1",
     "pet_12wk_worlds_v2",
@@ -9,8 +9,11 @@ const PET_CONFIG = {
     "pet_12wk_worlds_v5",
     "pet_12wk_worlds_v6",
     "pet_12wk_worlds_v7",
+    "pet_12wk_worlds_v8",
+    "pet_12wk_worlds_v9",
   ],
   maxResidentsPerYear: 4,
+  startingNeedValue: 85,
   carePenaltyPerNeed: 0.1,
   lowCareThreshold: 35,
   highPerformanceThreshold: 80,
@@ -18,12 +21,13 @@ const PET_CONFIG = {
   bondDailyThreshold: 70,
   wellCaredNeedThreshold: 65,
   graveIcon: "🪦",
+  poopIcon: "💩",
 
   giftAllowanceByDaily: {
-    perfect: 3,   // 100% daily completion
-    good: 2,      // 60% - 99% daily completion
-    partial: 1,   // 1% - 59% daily completion
-    base: 1,      // 0% or not logged yet
+    perfect: 3,
+    good: 2,
+    partial: 1,
+    base: 1,
   },
 
   quarters: ["Q1", "Q2", "Q3", "Q4"],
@@ -68,9 +72,12 @@ const PET_CONFIG = {
       ballIcon: "⚽",
       forageGifts: ["🍖", "🦴", "🪶", "🧶"],
       roster: [
-        { id: "cat", speciesId: "cat", name: "Cat", emoji: "🐈", babyEmoji: "🐱", sex: "F", stage: 3 },
-        { id: "dog", speciesId: "dog", name: "Dog", emoji: "🐕", babyEmoji: "🐶", sex: "M", stage: 3 },
-        { id: "rabbit", speciesId: "rabbit", name: "Rabbit", emoji: "🐇", babyEmoji: "🐰", sex: "F", stage: 3 },
+        { id: "cat-f", speciesId: "cat", baseName: "Cat", emoji: "🐈", babyEmoji: "🐱", sex: "F", stage: 3 },
+        { id: "cat-m", speciesId: "cat", baseName: "Cat", emoji: "🐈", babyEmoji: "🐱", sex: "M", stage: 3 },
+        { id: "dog-f", speciesId: "dog", baseName: "Dog", emoji: "🐕", babyEmoji: "🐶", sex: "F", stage: 3 },
+        { id: "dog-m", speciesId: "dog", baseName: "Dog", emoji: "🐕", babyEmoji: "🐶", sex: "M", stage: 3 },
+        { id: "rabbit-f", speciesId: "rabbit", baseName: "Rabbit", emoji: "🐇", babyEmoji: "🐰", sex: "F", stage: 3 },
+        { id: "rabbit-m", speciesId: "rabbit", baseName: "Rabbit", emoji: "🐇", babyEmoji: "🐰", sex: "M", stage: 3 },
       ],
     },
     aquarium: {
@@ -85,9 +92,12 @@ const PET_CONFIG = {
       ballIcon: "🔮",
       forageGifts: ["🦐", "🐚", "🪸", "🫧"],
       roster: [
-        { id: "fish", speciesId: "fish", name: "Fish", emoji: "🐠", babyEmoji: "🐟", sex: "F", stage: 3 },
-        { id: "tropical", speciesId: "tropical", name: "Tropical", emoji: "🐡", babyEmoji: "🐟", sex: "M", stage: 3 },
-        { id: "turtle", speciesId: "turtle", name: "Turtle", emoji: "🐢", babyEmoji: "🐢", sex: "F", stage: 3 },
+        { id: "fish-f", speciesId: "fish", baseName: "Fish", emoji: "🐠", babyEmoji: "🐟", sex: "F", stage: 3 },
+        { id: "fish-m", speciesId: "fish", baseName: "Fish", emoji: "🐠", babyEmoji: "🐟", sex: "M", stage: 3 },
+        { id: "tropical-f", speciesId: "tropical", baseName: "Tropical", emoji: "🐡", babyEmoji: "🐟", sex: "F", stage: 3 },
+        { id: "tropical-m", speciesId: "tropical", baseName: "Tropical", emoji: "🐡", babyEmoji: "🐟", sex: "M", stage: 3 },
+        { id: "turtle-f", speciesId: "turtle", baseName: "Turtle", emoji: "🐢", babyEmoji: "🐢", sex: "F", stage: 3 },
+        { id: "turtle-m", speciesId: "turtle", baseName: "Turtle", emoji: "🐢", babyEmoji: "🐢", sex: "M", stage: 3 },
       ],
     },
     village: {
@@ -103,9 +113,9 @@ const PET_CONFIG = {
       forageGifts: ["🍞", "💐", "🌷", "🧺"],
       roster: [
         {
-          id: "villager-f",
+          id: "human-f",
           speciesId: "human",
-          name: "Clara (F)",
+          baseName: "Human",
           emoji: "🧍🏽‍♀️",
           babyEmoji: "👶🏽",
           stageEmojis: ["👶🏽", "🧒🏽", "🧑🏽", "🧍🏽‍♀️"],
@@ -113,24 +123,14 @@ const PET_CONFIG = {
           stage: 3,
         },
         {
-          id: "villager-m",
+          id: "human-m",
           speciesId: "human",
-          name: "Rowan (M)",
+          baseName: "Human",
           emoji: "🧍🏻",
           babyEmoji: "👶🏽",
           stageEmojis: ["👶🏽", "🧒🏻", "🧑🏻", "🧍🏻"],
           sex: "M",
           stage: 3,
-        },
-        {
-          id: "villager-baby",
-          speciesId: "human",
-          name: "Sprout",
-          emoji: "👶🏽",
-          babyEmoji: "👶🏽",
-          stageEmojis: ["👶🏽", "🧒🏽", "🧑🏽", "🧍🏽‍♀️"],
-          sex: "F",
-          stage: 0,
         },
       ],
     },
@@ -146,9 +146,12 @@ const PET_CONFIG = {
       ballIcon: "🔮",
       forageGifts: ["🫐", "💎", "🌿", "✨"],
       roster: [
-        { id: "dragon", speciesId: "dragon", name: "Dragon", emoji: "🐉", babyEmoji: "🐣", sex: "M", stage: 3 },
-        { id: "unicorn", speciesId: "unicorn", name: "Unicorn", emoji: "🦄", babyEmoji: "🐴", sex: "F", stage: 3 },
-        { id: "owl", speciesId: "owl", name: "Owl", emoji: "🦉", babyEmoji: "🐣", sex: "F", stage: 3 },
+        { id: "dragon-f", speciesId: "dragon", baseName: "Dragon", emoji: "🐉", babyEmoji: "🐣", sex: "F", stage: 3 },
+        { id: "dragon-m", speciesId: "dragon", baseName: "Dragon", emoji: "🐉", babyEmoji: "🐣", sex: "M", stage: 3 },
+        { id: "unicorn-f", speciesId: "unicorn", baseName: "Unicorn", emoji: "🦄", babyEmoji: "🐴", sex: "F", stage: 3 },
+        { id: "unicorn-m", speciesId: "unicorn", baseName: "Unicorn", emoji: "🦄", babyEmoji: "🐴", sex: "M", stage: 3 },
+        { id: "owl-f", speciesId: "owl", baseName: "Owl", emoji: "🦉", babyEmoji: "🐣", sex: "F", stage: 3 },
+        { id: "owl-m", speciesId: "owl", baseName: "Owl", emoji: "🦉", babyEmoji: "🐣", sex: "M", stage: 3 },
       ],
     },
   },
