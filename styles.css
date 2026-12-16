@@ -155,23 +155,46 @@ canvas:active {
   margin-top: 8px;
 }
 
-.needs-strip {
+.status-stack {
   margin-top: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.status-line {
+  padding: 5px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.status-line.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.status-empty {
   padding: 5px 8px;
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 9px;
   font-size: 11px;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .rename-row {
   margin-top: 6px;
-  display: flex;
+  display: none;
   gap: 6px;
+}
+
+.rename-row.open {
+  display: flex;
 }
 
 .rename-row input {
@@ -236,8 +259,10 @@ button.primary {
 .sub-row {
   margin-top: 6px;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
   font-size: 11px;
   color: var(--muted);
 }
@@ -304,9 +329,29 @@ button.primary {
   line-height: 1.38;
 }
 
+.tree-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
 .tree-meta {
   color: var(--muted);
   font-size: 10.5px;
+  margin-top: 2px;
+}
+
+.tree-rename-box {
+  margin-top: 6px;
+  display: flex;
+  gap: 6px;
+}
+
+.tree-rename-box input {
+  flex: 1;
+  padding: 4px 6px;
+  font-size: 11.5px;
 }
 
 .test-grid {

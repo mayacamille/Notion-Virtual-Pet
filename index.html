@@ -44,10 +44,10 @@
       <button type="button" id="test-toggle-btn">🧪 Test</button>
     </div>
 
-    <div class="needs-strip" id="needs-strip">Hover or click a living resident to see needs</div>
+    <div class="status-stack" id="status-stack">Hover or click a living resident to see needs</div>
 
     <div class="rename-row" id="rename-row">
-      <input type="text" id="rename-input" maxlength="24" placeholder="Custom name for selected resident..." />
+      <input type="text" id="rename-input" maxlength="24" placeholder="Name your new resident..." />
       <button type="button" id="rename-save-btn">Save Name</button>
     </div>
 
@@ -60,6 +60,7 @@
     </div>
 
     <div class="sub-row">
+      <span id="date-readout">Jan 1, 2027</span>
       <span id="lock-status">Unlocks after Dec 31, 2026</span>
       <span id="pets-count">Residents: 0 / 4</span>
     </div>
@@ -87,6 +88,7 @@
 
     <div class="panel" id="test-panel">
       <h4>Manual Test Box</h4>
+      <p class="panel-note" id="test-date-readout">Sim Date: Jan 1, 2027 (2027-01-01) • Week 1</p>
       <div class="test-grid">
         <div>
           <label for="test-daily-pct">Today's Daily % (0–100)</label>
@@ -120,7 +122,10 @@
           <button type="button" class="primary" id="apply-test-btn" style="width:100%;">Apply Test Values</button>
         </div>
         <div class="full-span">
-          <button type="button" id="care-check-btn" style="width:100%;">
+          <button type="button" id="sim-day-btn" style="width:100%;">
+            ⏭️ Simulate +1 Day (Age Needs/Dirt • Refresh Gifts)
+          </button>
+          <button type="button" id="care-check-btn" style="margin-top:6px; width:100%;">
             Check Care Needs Now (-0.1 XP per neglected need)
           </button>
           <button type="button" id="next-quarter-btn" style="margin-top:6px; width:100%;">
