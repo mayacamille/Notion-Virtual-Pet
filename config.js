@@ -1,6 +1,6 @@
 const PET_CONFIG = {
   activeAfter: new Date("2026-12-31T23:59:59"),
-  storageKey: "pet_12wk_worlds_v3",
+  storageKey: "pet_12wk_worlds_v4",
   maxResidentsPerYear: 4,
   carePenaltyPerNeed: 0.1,
   lowCareThreshold: 35,
@@ -13,7 +13,6 @@ const PET_CONFIG = {
     Q4: 4,
   },
 
-  // Seasonal props mapped by quarter
   seasonalProps: {
     Q1: { season: "Winter", emoji: "🎄", x: 318, y: 128, size: 32 },
     Q2: { season: "Spring", emoji: "🌸", x: 322, y: 132, size: 24 },
@@ -65,9 +64,9 @@ const PET_CONFIG = {
       waterIcon: "🪣",
       ballIcon: "🏐",
       roster: [
-        { id: "villager-f", name: "Clara (F)", emoji: "🧑🏽‍🌾", sex: "F" },
-        { id: "villager-m", name: "Rowan (M)", emoji: "🧑🏻", sex: "M" },
-        { id: "villager-baby", name: "Sprout", emoji: "👶", sex: "F" },
+        { id: "villager-f", name: "Clara (F)", emoji: "🧍🏽‍♀️", sex: "F" },
+        { id: "villager-m", name: "Rowan (M)", emoji: "🧍🏻", sex: "M" },
+        { id: "villager-baby", name: "Sprout", emoji: "👶🏽", sex: "F" },
       ],
     },
     fantasy: {

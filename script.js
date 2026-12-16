@@ -454,12 +454,10 @@ function drawRoom() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Seasonal object for current quarter (Winter tree, Spring flowers, Summer sun, Fall pumpkin)
   ctx.font = `${prop.size}px sans-serif`;
   ctx.textAlign = "center";
   ctx.fillText(prop.emoji, prop.x, prop.y);
 
-  // Food & water bowls
   ctx.font = "19px sans-serif";
   ctx.fillText(wCfg.foodIcon.trim(), foodBowl.x, foodBowl.y);
   ctx.fillText(wCfg.waterIcon.trim(), waterBowl.x, waterBowl.y);
@@ -629,8 +627,8 @@ window.villageQuarterEnd = function (mode) {
   const alive = residents.filter((r) => !r.isGrave);
   const newItem =
     mode === "baby"
-      ? { id: "baby", name: "Little One", emoji: "👶", sex: "F" }
-      : { id: "adopted-villager", name: "Neighbor", emoji: "🧑🏼‍🌾", sex: alive[0]?.sex || "F" };
+      ? { id: "baby", name: "Little One", emoji: "👶🏽", sex: "F" }
+      : { id: "adopted-villager", name: "Neighbor", emoji: "🧍🏽‍♀️", sex: alive[0]?.sex || "F" };
   residents.push(makeResident(newItem, 80 + residents.length * 45, 152, game.quarter));
   saveGame();
   renderAdoptPanel();
