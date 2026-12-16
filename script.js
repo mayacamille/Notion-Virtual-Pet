@@ -1,11 +1,16 @@
 const GOAL_PRESETS = PET_CONFIG.goalPresets;
 let selectedGrave = null;
 let inspectedResidentId = null;
+let petModeActive = false;
 
 (PET_CONFIG.legacyKeys || []).forEach((k) => localStorage.removeItem(k));
 
 function roundXp(val) {
   return Math.round(Math.max(0, val) * 10) / 10;
+}
+
+function getTodayKey() {
+  return new Date().toISOString().slice(0, 10);
 }
 
 function getStageMeta(stage) {
@@ -68,6 +73,7 @@ function createInitialState(year = 2027) {
     world: "domestic",
     worldByYear: {},
     adoptedByYearWorldQuarter: {},
+    giftUsageByDate: {},
     quarterXp: 0,
     carePenaltyTotal: 0,
     dailyLog: {},
@@ -91,6 +97,7 @@ if (!game.residentsByWorld) {
 }
 if (!game.worldByYear) game.worldByYear = {};
 if (!game.adoptedByYearWorldQuarter) game.adoptedByYearWorldQuarter = {};
+if (!game.giftUsageByDate) game.giftUsageByDate = {};
 if (!game.relationships) game.relationships = {};
 
 function getCurrentResidents() {
@@ -176,7 +183,6 @@ function shouldAutoBabyForPair(pair, list) {
     getAverageNeed(a) >= PET_CONFIG.wellCaredNeedThreshold &&
     getAverageNeed(b) >= PET_CONFIG.wellCaredNeedThreshold;
 
-  // High performance (80%+ dailies & 0 strikes) OR strong social bond + good care even around ~70-75% dailies
   const highPerfTrigger = isDoingReallyWell(list);
   const strongBondTrigger =
     avg !== null &&
@@ -361,9 +367,47 @@ function getRelationshipSummary(residents) {
   return scores.join(" • ");
 }
 
+function getDailyGiftAllowance() {
+  const pct = game.dailyLog?.[getTodayKey()];
+  const cfg = PET_CONFIG.giftAllowanceByDaily || {
+    perfect: 3,
+    good: 2,
+    partial: 1,
+    base: 1,
+  };
+  if (pct === 100) return cfg.perfect;
+  if (typeof pct === "number" && pct >= 60) return cfg.good;
+  if (typeof pct === "number" && pct >= 1) return cfg.partial;
+  return cfg.base;
+}
+
+function getGiftsUsedToday() {
+  return game.giftUsageByDate?.[getTodayKey()] || 0;
+}
+
+function renderGiftButton() {
+  const btn = document.getElementById("gift-btn");
+  if (!btn) return;
+  const allowance = getDailyGiftAllowance();
+  const used = getGiftsUsedToday();
+  const remaining = Math.max(0, allowance - used);
+  const hasAlive = getCurrentResidents().some((r) => !r.isGrave);
+  btn.textContent = `🎁 Gift (${remaining}/${allowance})`;
+  btn.disabled = remaining <= 0 || !hasAlive;
+}
+
 function pushNiceInteraction() {
   const residents = getCurrentResidents().filter((r) => !r.isGrave);
   if (residents.length === 0) return;
+
+  const todayKey = getTodayKey();
+  const allowance = getDailyGiftAllowance();
+  const used = getGiftsUsedToday();
+  if (used >= allowance) {
+    renderGiftButton();
+    return;
+  }
+  game.giftUsageByDate[todayKey] = used + 1;
 
   const wCfg = PET_CONFIG.worlds[game.world] || PET_CONFIG.worlds.domestic;
   const gifts = wCfg.forageGifts || ["🎁", "🍖"];
@@ -390,7 +434,8 @@ function pushNiceInteraction() {
 
   inspectedResidentId = giver.id;
   saveGame();
-  renderNeedsStrip();
+  renderNeedsStrip(giver);
+  renderGiftButton();
   renderCarousel();
 }
 
@@ -412,8 +457,16 @@ function getResidentTooltipText(r) {
   return `${getDisplayEmoji(r)} ${r.name} (${stageMeta.label})\n🍖 ${Math.round(r.hunger)}% • 💧 ${Math.round(r.water)}%\n⚽ ${Math.round(r.play)}% • ♥ ${Math.round(r.affection)}%`;
 }
 
+function updatePetButtonLabel() {
+  const btn = document.getElementById("pet-btn");
+  if (!btn) return;
+  btn.textContent = petModeActive ? "🖐️ Pet: ON" : "🖐️ Pet: OFF";
+  btn.classList.toggle("primary", petModeActive);
+}
+
 function renderNeedsStrip(hoverResident = null) {
   const strip = document.getElementById("needs-strip");
+  if (!strip) return;
   const residents = getCurrentResidents().filter((r) => !r.isGrave);
   const target =
     hoverResident ||
@@ -558,7 +611,9 @@ function onPointerDown(evt) {
     inspectedResidentId = hit.id;
     draggedResident = hit;
     hit.vy = 0;
-    petResident(hit);
+    if (petModeActive) {
+      petResident(hit);
+    }
     renderNeedsStrip(hit);
     saveGame();
   }
@@ -566,10 +621,15 @@ function onPointerDown(evt) {
 
 function onPointerMove(evt) {
   const pos = getCanvasPos(evt);
+  const hovered = findResidentAt(pos);
 
-  if (!evt.touches) {
-    const hovered = findResidentAt(pos);
-    renderNeedsStrip(hovered && !hovered.isGrave ? hovered : null);
+  if (hovered && !hovered.isGrave) {
+    renderNeedsStrip(hovered);
+  } else if (!evt.touches) {
+    renderNeedsStrip(null);
+  }
+
+  if (!evt.touches && tooltipEl) {
     if (hovered) {
       tooltipEl.textContent = hovered.isGrave
         ? getGraveTooltipText(hovered)
@@ -590,6 +650,10 @@ function onPointerMove(evt) {
   } else if (draggedResident) {
     draggedResident.x = Math.max(22, Math.min(canvas.width - 22, pos.x));
     draggedResident.y = Math.max(30, Math.min(165, pos.y));
+    if (petModeActive && Math.random() < 0.12) {
+      petResident(draggedResident);
+      renderNeedsStrip(draggedResident);
+    }
   }
 }
 
@@ -608,7 +672,7 @@ function onPointerUp() {
 canvas.addEventListener("pointerdown", onPointerDown);
 canvas.addEventListener("pointermove", onPointerMove);
 canvas.addEventListener("pointerleave", () => {
-  tooltipEl.style.display = "none";
+  if (tooltipEl) tooltipEl.style.display = "none";
   renderNeedsStrip(null);
 });
 window.addEventListener("pointerup", onPointerUp);
@@ -824,6 +888,7 @@ function renderCarousel() {
     ? (isFreeWorldSwitch() ? "World switch: Unlocked (Test)" : `Locked to ${game.year} world`)
     : "Unlocks after Dec 31, 2026";
   document.getElementById("ball-toggle-btn").textContent = game.ballOut ? "⚽ Ball: Out" : "📦 Ball: Away";
+  renderGiftButton();
 
   const displaySlides = unlocked ? slides : ["⏳ Activates after Dec 31, 2026"];
   slideIdx = slideIdx % displaySlides.length;
@@ -871,6 +936,7 @@ function renderAdoptPanel() {
   } else {
     breedingBox.innerHTML = "";
   }
+  renderGiftButton();
 }
 
 window.adoptResident = function (rosterIndex) {
@@ -964,11 +1030,8 @@ document.getElementById("world-select").addEventListener("change", (e) => {
 });
 
 document.getElementById("pet-btn").addEventListener("click", () => {
-  getCurrentResidents().forEach((r) => {
-    if (!r.isGrave) petResident(r);
-  });
-  saveGame();
-  renderNeedsStrip();
+  petModeActive = !petModeActive;
+  updatePetButtonLabel();
 });
 
 document.getElementById("gift-btn").addEventListener("click", () => {
@@ -1027,10 +1090,11 @@ document.getElementById("apply-test-btn").addEventListener("click", () => {
     game.quarter = document.getElementById("test-quarter").value;
   }
 
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = getTodayKey();
   game.dailyLog[todayKey] = pct;
 
   applyWeeklyResult(wkNum, GOAL_PRESETS[presetKey] || []);
+  renderGiftButton();
   if (selectedGrave) openGravePanel(selectedGrave);
 });
 
@@ -1085,6 +1149,8 @@ document.getElementById("override-date-lock").addEventListener("change", renderC
 document.getElementById("reset-save-btn").addEventListener("click", () => {
   hideAllPanels();
   inspectedResidentId = null;
+  petModeActive = false;
+  updatePetButtonLabel();
   game = createInitialState(2027);
   saveGame();
   renderYearWorldModal();
@@ -1113,6 +1179,7 @@ setInterval(() => {
   drawRoom();
 }, 30);
 
+updatePetButtonLabel();
 renderYearWorldModal();
 renderNeedsStrip();
 renderCarousel();
