@@ -87,6 +87,26 @@ canvas:active {
   cursor: grabbing;
 }
 
+.baby-toast {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: none;
+  background: rgba(44, 38, 35, 0.92);
+  color: #fffdf9;
+  border-radius: 9px;
+  padding: 6px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  z-index: 6;
+}
+
+.baby-toast.open {
+  display: block;
+}
+
 .modal-backdrop {
   position: absolute;
   inset: 0;
@@ -171,6 +191,7 @@ canvas:active {
   line-height: 1.35;
   color: var(--text);
   word-break: break-word;
+  cursor: pointer;
 }
 
 .status-line.selected {
@@ -327,6 +348,7 @@ button.primary {
   margin-bottom: 6px;
   font-size: 11.5px;
   line-height: 1.38;
+  cursor: pointer;
 }
 
 .tree-top {

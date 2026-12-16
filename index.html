@@ -22,6 +22,7 @@
     <div class="room-wrap">
       <canvas id="room" width="366" height="195"></canvas>
       <div class="grave-tooltip" id="grave-tooltip" role="tooltip"></div>
+      <div class="baby-toast" id="baby-toast" role="status"></div>
 
       <div class="modal-backdrop open" id="year-world-modal">
         <div class="modal-card">
@@ -44,7 +45,7 @@
       <button type="button" id="test-toggle-btn">🧪 Test</button>
     </div>
 
-    <div class="status-stack" id="status-stack">Hover or click a living resident to see needs</div>
+    <div class="status-stack" id="status-stack">Hover or tap a living resident to see needs</div>
 
     <div class="rename-row" id="rename-row">
       <input type="text" id="rename-input" maxlength="24" placeholder="Name your new resident..." />
@@ -68,7 +69,6 @@
     <div class="panel" id="adopt-panel">
       <h4 id="adopt-panel-title">Choose a Resident for This Quarter (Max 4/Year)</h4>
       <div class="adopt-grid" id="adopt-choices"></div>
-      <div id="breeding-box" style="margin-top:8px;"></div>
     </div>
 
     <div class="panel" id="family-panel">
@@ -101,8 +101,8 @@
         <div class="full-span">
           <label for="test-goal-preset">Completed Goals This Week</label>
           <select id="test-goal-preset">
-            <option value="none">0 goals completed (+1.5 strikes)</option>
-            <option value="easy">1 Easy goal completed (5 XP • +1.0 strike)</option>
+            <option value="none">0 goals completed (+1.5 strikes split)</option>
+            <option value="easy">1 Easy goal completed (5 XP • +1.0 strike split)</option>
             <option value="medium" selected>1 Medium goal completed (10 XP • 0 strikes)</option>
             <option value="hard">1 Hard goal completed (15 XP • 0 strikes)</option>
             <option value="hard_easy">1 Hard + 1 Easy completed (20 XP • 0 strikes)</option>
@@ -128,8 +128,11 @@
           <button type="button" id="care-check-btn" style="margin-top:6px; width:100%;">
             Check Care Needs Now (-0.1 XP per neglected need)
           </button>
+          <button type="button" id="undo-penalty-btn" style="margin-top:6px; width:100%;">
+            ↩️ Undo Last Penalty / Strike Change
+          </button>
           <button type="button" id="next-quarter-btn" style="margin-top:6px; width:100%;">
-            Advance to Next Quarter (Age-Up • Bond/Score Auto-Baby)
+            Advance to Next Quarter (Age-Up • Auto-Baby Check)
           </button>
           <label class="inline-check">
             <input type="checkbox" id="free-quarter-switch" />
